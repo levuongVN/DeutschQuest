@@ -1,0 +1,36 @@
+DeutschQuest · 13/12/2026 · Phase 0
+SHA-256 kit: db840cd570451d9722b7eb6825dc6cb12087c8cd1b08d413a702bc92f3b886f7
+Kit khớp byte: 34 tệp
+$ python3 reports/data-audit/verify.py
+PASS: 9 SHA-256; 56 requirement IDs; 75 local link targets
+exit 0
+$ cmp reports/data-audit/profile.json /tmp/deutschquest-phase0-rerun.json
+(không có output)
+exit 0
+$ shasum -a 256 reports/data-audit/profile.json /tmp/deutschquest-phase0-rerun.json
+cbe770e13035d47f3b0f1fc6c8aa2d1d33c411e3ff40deea16e667ae2b478c3f  reports/data-audit/profile.json
+cbe770e13035d47f3b0f1fc6c8aa2d1d33c411e3ff40deea16e667ae2b478c3f  /tmp/deutschquest-phase0-rerun.json
+exit 0
+$ git check-ignore -v data/raw/vn_de_dictionary.db
+.gitignore:1:/data/raw/	data/raw/vn_de_dictionary.db
+exit 0
+$ git ls-files -- data/raw
+(không có output)
+exit 0
+$ git rev-list --all --count
+0
+exit 0
+$ git status --short --branch
+## No commits yet on master
+?? .gitignore
+?? AGENTS.md
+?? README.md
+?? docs/
+?? reports/
+exit 0
+$ git diff --stat
+(không có output)
+exit 0
+$ git diff --cached --stat
+(không có output)
+exit 0

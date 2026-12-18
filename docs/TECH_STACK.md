@@ -1,23 +1,30 @@
-# Công nghệ và môi trường · 13/12/2026
+# Công nghệ, Môi trường & Dependencies đã pin (Phase 0–3 · 18/12/2026)
 
-Stack bắt buộc giữ đủ theo [mục 2 đặc tả](prompt-kit/PROJECT_REQUIREMENTS_V2.md). Frontend React, TypeScript strict, Vite, Tailwind, shadcn/ui, React Router, TanStack Query, Zustand, Axios, React Hook Form, Zod, Motion, Recharts, Lucide React, Sonner, React Markdown, Dexie/IndexedDB, PWA. Backend ASP.NET Core Web API .NET 10 LTS, Firebase Admin, Google.Cloud.Firestore, FluentValidation, Serilog, OpenAPI, Docker, xUnit. DataProcessor là .NET Console ở Phase 1, SQLite chỉ xử lý offline. Script Python hiện tại chỉ đo snapshot.
+Giữ nguyên 100% stack bắt buộc theo [PROJECT_REQUIREMENTS_V2.md](prompt-kit/PROJECT_REQUIREMENTS_V2.md) (0 VND dịch vụ, không Supabase/Postgres/VPS/paid services).
 
-| Lệnh tại máy | Kết quả | Đối chiếu |
+## 1. Toolchain đã xác minh tại máy
+| Công cụ | Phiên bản thực tế | Ghi chú |
 |---|---|---|
-| dotnet --version / --list-runtimes | SDK 10.0.404, ASP.NET Core và .NETCore.App 10.0.15 | .NET 10 thuộc nhánh LTS. [Microsoft](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core) |
-| node --version / npm --version | v26.5.0 / 11.17.0 | Major 26 đáp ứng ngưỡng Node 20.19+ hoặc 22.12+ của Vite. Xác minh patch và peer dependencies khi tạo lockfile. [Node](https://nodejs.org/en/about/previous-releases) · [Vite](https://vite.dev/guide/) |
-| docker --version | CLI 29.6.1 | Chưa build image hoặc kiểm daemon. |
-| firebase --version | 15.32.1, mã thoát 0 khi dùng XDG_CONFIG_HOME tạm | Lần đầu update-check thiếu quyền ghi. Phiên bản CLI không xác nhận project. [Admin SDK phía server](https://firebase.google.com/docs/admin/setup) |
-| java --version / python3 --version / sqlite3 --version | Temurin 21.0.5 / 3.8.20 / 3.51.0 | Dùng thư viện chuẩn Python để đọc dữ liệu ở chế độ immutable. |
+| `.NET SDK / Runtime` | `10.0.404` / `10.0.15` (LTS) | Dùng cho cả `DataProcessor` (Phase 1) và `DeutschQuest.Api` Modular Monolith (Phase 3). |
+| `Node.js / npm` | `v26.5.0` / `11.17.0` | Đáp ứng Vite 6; Playwright chạy qua Node API (`e2e/*.mjs`). |
+| `Firebase CLI` | `15.32.1` | Chạy Auth Emulator (`9099`) & Firestore Emulator (`8080`) với Temurin JDK `21.0.5`. |
+| `Docker` | CLI `29.6.1` (daemon khả dụng) | Đã build thành công `backend/Dockerfile` (`deutschquest-api:phase3`) & smoke test `/health` + `401`. |
 
-Firebase công bố Admin .NET SDK hỗ trợ .NET 6+ và khuyến nghị 8+, nên net10.0 phù hợp ở mức target. Hướng dẫn sử dụng thư viện Firestore C# tại [Google Cloud](https://cloud.google.com/dotnet/docs/reference/Google.Cloud.Firestore/latest).
+## 2. Backend NuGet Dependencies (0 vulnerable packages — đã kiểm `dotnet list package --vulnerable --include-transitive`)
+- Solution [DeutschQuest.slnx](../DeutschQuest.slnx): `net10.0`, `Nullable=enable`, `TreatWarningsAsErrors=true`, `RestorePackagesWithLockFile=true` ([Directory.Build.props](../Directory.Build.props)).
+- **Phase 1 (`DataProcessor`):** `Microsoft.Data.Sqlite.Core 10.0.5`, `SQLitePCLRaw.bundle_e_sqlite3 3.0.2`, `SharpCompress 0.48.0`.
+- **Phase 3 (`Api` / `Application` / `Infrastructure` / `Tests`):**
+  - `FirebaseAdmin 3.1.0`, `Google.Cloud.Firestore 3.10.0`
+  - `FluentValidation 12.1.1`, `FluentValidation.DependencyInjectionExtensions 12.1.1`
+  - `Serilog.AspNetCore 9.0.0`
+  - `Microsoft.AspNetCore.OpenApi 10.0.5`, `Microsoft.OpenApi 2.7.5` (pin tường minh để khắc phục GHSA-v5pm-xwqc-g5wc)
+  - `Microsoft.AspNetCore.Mvc.Testing 10.0.5`, `xunit 2.9.3`, `xunit.runner.visualstudio 3.0.2`
+- Toàn bộ 7 project đều có `packages.lock.json` đã pin.
 
-## NuGet dependencies đã pin cho Phase 1 (18/12/2026)
-
-Solution [DeutschQuest.slnx](../DeutschQuest.slnx) dùng `net10.0`, `Nullable=enable`, `TreatWarningsAsErrors=true`, `RestorePackagesWithLockFile=true` ([Directory.Build.props](../Directory.Build.props)). Đã kiểm NuGet Audit với 0 cảnh báo/advisory:
-- `Microsoft.Data.Sqlite.Core` `10.0.5` + `SQLitePCLRaw.bundle_e_sqlite3` `3.0.2` (chọn bản 3.x thay vì 2.1.11 để tránh GHSA-2m69-gcr7-jv3q).
-- `SharpCompress` `0.48.0` (chọn bản 0.48.0 để tránh GHSA-6c8g-7p36-r338).
-- `Microsoft.NET.Test.Sdk` `17.13.0`, `xunit` `2.9.3`, `xunit.runner.visualstudio` `3.0.2`.
-- Lockfiles: [tools/DeutschQuest.DataProcessor/packages.lock.json](../tools/DeutschQuest.DataProcessor/packages.lock.json) · [tests/DeutschQuest.DataProcessor.Tests/packages.lock.json](../tests/DeutschQuest.DataProcessor.Tests/packages.lock.json).
-
-Frontend npm lockfile, backend ASP.NET Core và test Firebase emulator là NOT RUN (thuộc Phase 2–3).
+## 3. Frontend npm Dependencies (`frontend/package-lock.json`)
+- **Runtime (0 lỗ hổng khi kiểm `npm audit --omit=dev`):**
+  - `react 19.1.0`, `react-dom 19.1.0`, `react-router-dom 7.18.8`
+  - `firebase 13.5.1`, `dexie 4.0.11`, `axios 1.19.1`, `@tanstack/react-query 5.80.6`, `zustand 5.0.5`
+  - `react-hook-form 7.57.0`, `zod 4.6.7`, `@hookform/resolvers 5.2.2`
+  - `tailwindcss 4.1.7`, `lucide-react 0.511.0`, `motion 12.12.1`, `@radix-ui/react-dialog 1.1.14`, `@radix-ui/react-slot 1.2.3`, `class-variance-authority 0.7.1`, `@fontsource/be-vietnam-pro 5.2.5`
+- **Dev / Build / Test:** `vite 6.4.6`, `vite-plugin-pwa 1.0.0`, `vitest 3.2.7`, `@testing-library/react 16.3.0`, `@playwright/test 1.52.0`, `fake-indexeddb 6.0.1`, `typescript 5.8.3`, `eslint 9.27.0`. (Lưu ý: còn các cảnh báo dev-only ở `vitest`/`tinypool`/`tar`/`typescript-eslint` không đi vào production bundle; đã ghi nhận tại [KNOWN_ISSUES.md](KNOWN_ISSUES.md).)

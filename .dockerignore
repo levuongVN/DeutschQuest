@@ -1,0 +1,14 @@
+.git
+.github
+**/bin
+**/obj
+**/node_modules
+frontend/dist
+data/raw
+data/staging
+reports
+*.log
+*.tsbuildinfo
+.env
+.env.*
+!.env.example

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>DeutschQuest.Api</AssemblyName>
+    <RootNamespace>DeutschQuest.Api</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.5" />
+    <PackageReference Include="Microsoft.OpenApi" Version="2.7.5" />
+    <PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DeutschQuest.Application\DeutschQuest.Application.csproj" />
+    <ProjectReference Include="..\DeutschQuest.Domain\DeutschQuest.Domain.csproj" />
+    <ProjectReference Include="..\DeutschQuest.Infrastructure\DeutschQuest.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

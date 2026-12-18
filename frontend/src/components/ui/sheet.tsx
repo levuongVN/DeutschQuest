@@ -31,7 +31,8 @@ export const SheetContent = React.forwardRef<
     description?: string;
     closeLabel?: string;
   }
->(({ className, side = 'right', title, description, closeLabel = 'Đóng bảng', children, ...props }, ref) => {
+>(({ className, side = 'right', title, description, closeLabel = 'Đóng bảng', children, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
+  const previousFocusRef = React.useRef<HTMLElement | null>(null);
   const sideClasses: Record<'left' | 'right' | 'bottom', string> = {
     right: 'inset-y-0 right-0 h-full w-full max-w-md border-l',
     left: 'inset-y-0 left-0 h-full w-72 max-w-[85vw] border-r',
@@ -43,6 +44,17 @@ export const SheetContent = React.forwardRef<
       <DialogOverlay />
       <DialogPrimitive.Content
         ref={ref}
+        onOpenAutoFocus={(e) => {
+          previousFocusRef.current = document.activeElement as HTMLElement | null;
+          onOpenAutoFocus?.(e);
+        }}
+        onCloseAutoFocus={(e) => {
+          onCloseAutoFocus?.(e);
+          if (!e.defaultPrevented && previousFocusRef.current && previousFocusRef.current.isConnected) {
+            e.preventDefault();
+            previousFocusRef.current.focus();
+          }
+        }}
         className={cn(
           'fixed z-50 flex flex-col bg-[var(--bg-surface)] border-[var(--border-subtle)] p-5 shadow-2xl focus:outline-none',
           sideClasses[side],

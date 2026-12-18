@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
 import { PrototypeProvider } from '@/context/PrototypeContext';
 import { AppShell } from '@/components/layout/AppShell';
@@ -10,6 +11,20 @@ import { DictionaryPage } from '@/features/dictionary/DictionaryPage';
 import { TranslationPage } from '@/features/translation/TranslationPage';
 import { GrammarPage } from '@/features/grammar/GrammarPage';
 import { LessonResultPage } from '@/features/result/LessonResultPage';
+import { LoginPage } from '@/features/auth/LoginPage';
+import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
+import { SettingsPage } from '@/features/settings/SettingsPage';
+import { useAuthSyncStore } from '@/store/useAuthSyncStore';
+
+const defaultQueryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+      retry: 0,
+    },
+  },
+});
 
 export const AppRoutes: React.FC = () => (
   <Routes>
@@ -21,19 +36,40 @@ export const AppRoutes: React.FC = () => (
       <Route path="/translation" element={<TranslationPage />} />
       <Route path="/grammar" element={<GrammarPage />} />
       <Route path="/result" element={<LessonResultPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route
+        path="/settings"
+        element={
+          <ProtectedRoute>
+            <SettingsPage />
+          </ProtectedRoute>
+        }
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Route>
   </Routes>
 );
 
+const AuthBootstrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  useEffect(() => {
+    const unsubscribe = useAuthSyncStore.getState().initAuthListener();
+    return () => unsubscribe();
+  }, []);
+  return <>{children}</>;
+};
+
 export const App: React.FC = () => (
-  <MotionConfig reducedMotion="user">
-    <PrototypeProvider>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
-    </PrototypeProvider>
-  </MotionConfig>
+  <QueryClientProvider client={defaultQueryClient}>
+    <MotionConfig reducedMotion="user">
+      <PrototypeProvider>
+        <AuthBootstrapper>
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
+        </AuthBootstrapper>
+      </PrototypeProvider>
+    </MotionConfig>
+  </QueryClientProvider>
 );
 
 export default App;

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>DeutschQuest.Domain</AssemblyName>
+    <RootNamespace>DeutschQuest.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>

@@ -176,4 +176,45 @@ describe('DeutschQuest Phase 2.1 Final Polish — RTL & Contrast Suite', () => {
     await user.click(screen.getByRole('button', { name: /Trạng thái: Error/i }));
     expect(screen.getByRole('alert')).toBeInTheDocument();
   });
+
+  it('Phase 2.1 regression: editing translation answer after grading invalidates old outcome and requires re-grade', async () => {
+    const user = userEvent.setup();
+    renderAt('/translation');
+
+    const input = screen.getByLabelText(/Câu tiếng Đức của bạn/i) as HTMLTextAreaElement;
+    await user.type(input, 'Ich heiße Minh und ich wohne in München.');
+    await user.click(screen.getByRole('button', { name: /Kiểm tra câu dịch/i }));
+    expect(screen.getByTestId('translation-outcome-correct')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Câu tiếp theo/i })).toBeInTheDocument();
+
+    // Now edit the answer after grading -> old outcome & "Câu tiếp theo" MUST disappear, forcing re-grade!
+    await user.clear(input);
+    await user.type(input, 'Ich bin Haus.');
+    expect(screen.queryByTestId('translation-outcome-correct')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Câu tiếp theo/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Kiểm tra câu dịch/i })).toBeInTheDocument();
+
+    // Re-grade now marks it incorrect (never carries stale correct outcome)
+    await user.click(screen.getByRole('button', { name: /Kiểm tra câu dịch/i }));
+    expect(screen.getByTestId('translation-outcome-incorrect')).toBeInTheDocument();
+  });
+
+  it('Phase 2.1 regression: Dictionary Drawer and Grammar Drawer restore focus back to trigger on close', async () => {
+    const user = userEvent.setup();
+    renderAt('/translation');
+
+    const dictTrigger = screen.getByRole('button', { name: /Tra từ ngay/i });
+    await user.click(dictTrigger);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(dictTrigger);
+
+    const grammarTrigger = screen.getByRole('button', { name: /^Ngữ pháp$/i });
+    await user.click(grammarTrigger);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Đóng ngăn kéo ngữ pháp/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(grammarTrigger);
+  });
 });

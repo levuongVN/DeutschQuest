@@ -64,17 +64,31 @@ export const TranslationPage: React.FC = () => {
     }
   }, [draft]);
 
+  const handleDraftChange = (nextValue: string) => {
+    setDraft(nextValue);
+    if (outcome !== 'idle') {
+      // Editing after grading invalidates the stale outcome and requires re-grading before advancing
+      setOutcome('idle');
+      setResultsById((prev) => {
+        if (!(item.id in prev)) return prev;
+        const copy = { ...prev };
+        delete copy[item.id];
+        return copy;
+      });
+    }
+  };
+
   const insertCharAtCaret = (ch: string) => {
     const el = textareaRef.current;
     if (!el) {
-      setDraft((d) => d + ch);
+      handleDraftChange(draft + ch);
       return;
     }
     const start = el.selectionStart ?? draft.length;
     const end = el.selectionEnd ?? draft.length;
     const next = draft.slice(0, start) + ch + draft.slice(end);
     pendingCaretRef.current = start + ch.length;
-    setDraft(next);
+    handleDraftChange(next);
   };
 
   const evaluateDraft = (rawDraft: string): Exclude<GradeOutcome, 'idle'> => {
@@ -235,7 +249,7 @@ export const TranslationPage: React.FC = () => {
             rows={3}
             lang="de"
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => handleDraftChange(e.target.value)}
             onKeyDown={(e) => {
               if (dictDrawerOpen || grammarDrawerOpen) return;
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {

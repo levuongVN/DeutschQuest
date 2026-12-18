@@ -1,7 +1,29 @@
-# Chính sách lưu giữ dự kiến
+# Chính sách Lưu trữ, Checkpoint, Backup & Restore (Phase 3 · Tuân thủ `15_DATA_RETENTION_PROMPT.md`)
 
-Giữ từ cá nhân, ghi chú, tiến độ, thẻ FSRS, lịch sử và attempts. Sau 12 tháng có thể đề xuất export lịch sử, chỉ xóa khi chủ dự án xác nhận và backup có checksum, counts, schemaVersion và restore preview hợp lệ. Daily stats 12 tháng rồi tổng hợp có đối chiếu, giữ monthly stats. AI cache 30 ngày, usage chi tiết 90 ngày và logs kỹ thuật 14 ngày là ngưỡng đề xuất. Bảo vệ quota window đang hoạt động.
+## 1. Bất biến bảo toàn dữ liệu học tập
+- **Không tự động xóa** từ cá nhân, ghi chú, decks, tiến độ, FSRS state, lịch sử ôn tập, bài dịch, study sessions, lỗi sai, curriculum hay thành tích theo tuổi dữ liệu.
+- **Không dùng** Firebase TTL, cron trả phí hay managed backup trả phí. Mọi thao tác compaction hoặc khôi phục phải rõ ràng, hữu hạn và có xác nhận.
 
-Receipt/change/tombstone sau 180 ngày chỉ là ứng viên compact. Cần watermark thiết bị, checkpoint có version và dữ liệu reconcile, bảo toàn dedupe lịch sử, tăng minEpoch nguyên tử. Client cũ nhận conflict/expired, tải snapshot có phân trang, giữ pending outbox và rebase có xem trước. Không dùng timeout để suy ra thiết bị đã sync. Thiết bị mất với outbox chưa gửi có nguy cơ mất dữ liệu.
+## 2. Quy tắc `operationReceipts`, `syncChanges` & `tombstones` (Ngưỡng ứng viên 180 ngày)
+Triển khai thực tế tại `RetentionPolicyService` ([ApplicationServices.cs](../backend/DeutschQuest.Application/Services/ApplicationServices.cs)) và `SyncApplicationService`:
+- `180 ngày` chỉ là **ngưỡng ứng viên xem xét** (`CompactionCandidateThresholdDays = 180`), tuyệt đối không tự động prune.
+- Hệ thống theo dõi watermark từng thiết bị (`users/{uid}/devices/{deviceId}`: `lastAckEpoch`, `oldestPendingEventUtc`, `lastSeenAtUtc`, `retired`).
+- `GET /api/v1/retention/status` chặn compaction (`safeCompactionEligible = false`) nếu:
+  1. Chưa có thiết bị nào được ghi nhận, HOẶC
+  2. Còn thiết bị đang hoạt động chưa ACK `currentEpoch`, HOẶC
+  3. Còn thiết bị báo còn `oldestPendingEventUtc` chưa đồng bộ, HOẶC
+  4. Có thiết bị offline `> 180 ngày` (không bao giờ suy diễn thiết bị offline lâu đã sync; yêu cầu backup & retire tường minh trước khi nâng `minAcceptedEpoch`).
 
-Cleanup bằng request hợp lệ, trang nhỏ, lease/cursor và ngân sách cho từng lượt. Dry-run trước thao tác ảnh hưởng lịch sử. Không TTL hoặc cron trả phí. [Dự toán](FREE_TIER_BUDGET.md) · [hợp đồng chi tiết](prompt-kit/15_DATA_RETENTION_PROMPT.md).
+## 3. Stale Epoch (`410 Gone`) & Checkpoint Rebase
+- Khi `request.Epoch < minAcceptedEpoch` hoặc bất kỳ thao tác nào trong batch có `op.Epoch < minAcceptedEpoch`, server trả **`410 Gone`** (`StaleEpochException`) và **không bao giờ** replay thao tác cũ như thao tác mới, cũng **không hồi sinh** entity đã có tombstone (`TombstoneRejected`).
+- Trên frontend (`syncEngine.ts`), khi nhận `410`:
+  1. Giữ nguyên outbox chưa ACK cục bộ (không xóa âm thầm).
+  2. Gọi `GET /api/v1/sync/checkpoint?page=1&pageSize=25` lấy snapshot phân trang và cập nhật `epoch`/`minAcceptedEpoch`.
+  3. Mở `ConflictRecord` (`STALE_EPOCH_REBASE_REQUIRED`) để người dùng tự đối chiếu và chọn `keep_local` (rebase sang `serverRevision` + `currentEpoch` mới) hoặc `accept_server`.
+
+## 4. Backup & Restore do người dùng kiểm soát
+- **Backup (`GET /api/v1/backup/export`):** Xuất JSON có phiên bản (`schemaVersion: "1.0.0"`), `uid`, `contentVersions`, `recordCounts`, `payload` và `sha256Digest` tính theo canonical JSON (`CanonicalHasher.ComputeBackupDigest`). Trình duyệt tải trực tiếp về máy; **không lưu trữ backup lâu dài trên Render ephemeral filesystem**.
+- **Restore Dry-run (`POST /api/v1/backup/preview`):** Kiểm định dạng, schema version, SHA-256 checksum, khớp `backup.uid == principal.uid` và sinh bảng diff/xung đột với **0 ghi vào Firestore**.
+- **Confirmed Restore (`POST /api/v1/backup/restore`):** Bắt buộc `confirmed: true` (UI yêu cầu đánh dấu xác nhận tường minh sau khi xem preview), từ chối cross-UID và từ chối checksum sai.
+
+Dự toán dung lượng 1/3/5 năm kèm số đo thực tế Phase 3: [FREE_TIER_BUDGET.md](FREE_TIER_BUDGET.md).

@@ -1,20 +1,26 @@
 import React, { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
+  AlertTriangle,
   BookOpen,
+  CloudOff,
   Compass,
   Focus,
   Home,
   Languages,
   Layers,
+  Loader2,
+  LogIn,
   Menu,
   Moon,
   Search,
+  Settings,
   SlidersHorizontal,
   Sun,
   Trophy,
 } from 'lucide-react';
 import { usePrototype, type ViewStateMode } from '@/context/PrototypeContext';
+import { useAuthSyncStore } from '@/store/useAuthSyncStore';
 import { FritzMascot } from '@/assets/mascot/FritzMascot';
 import { CommandPalette } from '@/components/ui/CommandPalette';
 import { OfflineBanner, PrototypeStateOverlay } from '@/components/ui/Primitives';
@@ -29,6 +35,7 @@ const ALL_NAV_ITEMS = [
   { to: '/translation', label: 'Luyện dịch', shortLabel: 'Dịch câu', icon: Languages },
   { to: '/grammar', label: 'Ngữ pháp', shortLabel: 'Ngữ pháp', icon: BookOpen },
   { to: '/result', label: 'Tổng kết bài', shortLabel: 'Kết quả', icon: Trophy },
+  { to: '/settings', label: 'Cài đặt & Đồng bộ', shortLabel: 'Cài đặt', icon: Settings },
 ];
 
 const MOBILE_BOTTOM_NAV = ALL_NAV_ITEMS.slice(0, 5);
@@ -52,6 +59,7 @@ export const AppShell: React.FC = () => {
     setCommandOpen,
     liveAnnouncement,
   } = usePrototype();
+  const { authStatus, profile, syncStatus, pendingCount, conflicts, coldStartNotice } = useAuthSyncStore();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [stateDrawerOpen, setStateDrawerOpen] = useState(false);
 
@@ -274,6 +282,48 @@ export const AppShell: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                {authStatus === 'authenticated' ? (
+                  <Link
+                    to="/settings"
+                    aria-label="Mở cài đặt tài khoản và trạng thái đồng bộ"
+                    data-testid="header-account-link"
+                    className={cn(
+                      'min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 text-xs font-semibold transition-colors',
+                      conflicts.length > 0
+                        ? 'border-[var(--brand-error)] bg-[var(--brand-error-soft)] text-[var(--brand-error)]'
+                        : pendingCount > 0 || syncStatus === 'offline'
+                          ? 'border-[var(--brand-fox)] bg-[var(--brand-fox-soft)] text-[var(--brand-fox-ink)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]',
+                    )}
+                  >
+                    {syncStatus === 'offline' ? (
+                      <CloudOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    ) : conflicts.length > 0 ? (
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Settings className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    )}
+                    <span className="max-w-[96px] truncate hidden md:inline">
+                      {profile?.displayName ?? 'Cài đặt'}
+                    </span>
+                    {pendingCount > 0 && (
+                      <span className="rounded-full bg-[var(--brand-primary)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--brand-on-primary)]">
+                        {pendingCount}
+                      </span>
+                    )}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/login"
+                    aria-label="Đăng nhập tài khoản DeutschQuest"
+                    data-testid="header-login-link"
+                    className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--brand-primary)]/40 bg-[var(--brand-primary-soft)] px-2.5 sm:px-3 text-xs font-semibold text-[var(--brand-primary-ink)] hover:opacity-90 transition-opacity"
+                  >
+                    <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="hidden sm:inline">Đăng nhập</span>
+                  </Link>
+                )}
+
                 <button
                   type="button"
                   onClick={() => setStateDrawerOpen(true)}
@@ -325,6 +375,38 @@ export const AppShell: React.FC = () => {
               !focusMode && 'pb-24 lg:pb-10',
             )}
           >
+            {coldStartNotice && (
+              <div
+                role="status"
+                aria-live="polite"
+                data-testid="cold-start-banner"
+                className="mb-4 rounded-xl border border-[var(--brand-primary)]/40 bg-[var(--brand-primary-soft)] px-4 py-2.5 text-xs text-[var(--brand-primary-ink)] flex items-center gap-2"
+              >
+                <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
+                <span>
+                  Máy chủ backend Render Free đang khởi động (cold start) — có thể mất vài giây. Dữ liệu cục bộ vẫn khả dụng.
+                </span>
+              </div>
+            )}
+
+            {authStatus === 'authenticated' && syncStatus === 'offline' && viewState !== 'offline' && (
+              <div
+                role="status"
+                data-testid="real-offline-banner"
+                className="mb-4 rounded-xl border border-[var(--brand-fox)]/40 bg-[var(--brand-fox-soft)] px-4 py-2.5 text-xs text-[var(--brand-fox-ink)] flex items-center justify-between gap-2"
+              >
+                <span className="flex items-center gap-2">
+                  <CloudOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    Đang ngoại tuyến · {pendingCount} thay đổi đang chờ trong IndexedDB outbox và sẽ tự đồng bộ khi có mạng.
+                  </span>
+                </span>
+                <Link to="/settings" className="font-semibold underline text-[var(--brand-primary-ink)] shrink-0">
+                  Xem chi tiết
+                </Link>
+              </div>
+            )}
+
             {viewState === 'offline' && <OfflineBanner onDismiss={() => setViewState('normal')} />}
 
             {viewState === 'loading' || viewState === 'empty' || viewState === 'error' ? (

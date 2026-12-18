@@ -1,7 +1,7 @@
 # DeutschQuest Design System & Interactive Prototype (Phase 2)
 
 - **Định hướng thẩm mỹ:** Adventure Journal kết hợp Modern Learning Studio cho người Việt trưởng thành học tiếng Đức A1–B2 hướng tới du học nghề Ausbildung. Không clone Duolingo, không lạm dụng gradient/glassmorphism, nhiều khoảng thở, một CTA chính nổi bật trên mỗi màn hình.
-- **Trạng thái Gate 2 (`P02-04`):** **WAITING FOR OWNER UI APPROVAL** (chưa triển khai UI phụ thuộc ở Phase 3+ cho đến khi chủ dự án duyệt).
+- **Trạng thái Gate 2 (`P02-04`):** **OWNER-APPROVED (Chủ dự án đã chính thức duyệt ngày 18/12/2026)**. Không thiết kế lại 7 màn hình cốt lõi đã duyệt; Phase 3 giữ nguyên Design System và mở rộng nhất quán các trạng thái Auth, Settings, Sync, Conflict, Offline, Cold-start và Backup/Restore.
 
 ## 1. Semantic Tokens (Light & Dark thiết kế riêng)
 Nguồn chuẩn: [frontend/src/styles/tokens.css](../frontend/src/styles/tokens.css).
@@ -45,4 +45,14 @@ Nguồn chuẩn: [frontend/src/styles/tokens.css](../frontend/src/styles/tokens.
 - Desktop sidebar (`244px` tại `1280–1440px`), tablet drawer (`768px`), mobile bottom nav 5 mục (`360–390px`), `Focus Mode` ẩn chrome phụ.
 - Phím tắt `Ctrl/Cmd+K` mở Command Palette, `Esc` đóng hộp thoại, skip-to-content link, `aria-live="polite"`, nút tối thiểu `44px`, tôn trọng `prefers-reduced-motion: reduce`.
 - Bộ chọn trạng thái UI tích hợp sẵn trên header prototype để kiểm duyệt trực tiếp: `Bình thường`, `Loading` (skeleton), `Empty` (Fritz `sleeping` + CTA), `Error` (Fritz `encouragement` + Retry), `Offline` (banner ngoại tuyến).
-- **Thư viện 28 ảnh chụp Playwright thật:** [SCREENSHOT_INDEX.md](../reports/ui-prototype/SCREENSHOT_INDEX.md).
+- **Thư viện 28 ảnh chụp Playwright thật (Phase 2.1):** [SCREENSHOT_INDEX.md](../reports/ui-prototype/SCREENSHOT_INDEX.md).
+
+## 6. Mở rộng Phase 3 (Auth, Settings, Sync, Conflict & Backup/Restore — 18/12/2026)
+- **Khắc phục 2 lỗi nhỏ còn lại từ Phase 2.1:**
+  1. `TranslationPage`: chỉnh sửa đáp án hoặc chèn ký tự `ä ö ü ß` sau khi chấm lập tức hủy kết quả cũ và yêu cầu chấm lại trước khi chuyển câu.
+  2. `sheet.tsx`: khôi phục focus chính xác về nút mở cho cả Dictionary Drawer và Grammar Drawer khi đóng bằng `Escape` hoặc nút đóng.
+- **Màn hình & trạng thái mới (dùng đúng tokens Light/Dark WCAG AA, `FritzMascot`, 44px touch targets):**
+  - `/login` (`LoginPage`): Google Sign-in, form Firebase Auth Emulator (chỉ hiện khi `VITE_USE_AUTH_EMULATOR=true`), trạng thái Loading, **403 Access Denied**, **401 Session Expired** (bảo toàn outbox).
+  - `/settings` (`SettingsPage`, `ProtectedRoute`): Hồ sơ & tùy chọn thật (RHF + Zod), đồng bộ Theme `Light/Dark/System`, Curriculum Contract ghi trung thực `editionVerified: false`, trạng thái đồng bộ & retention 180 ngày, **Conflict Review** song song bản cục bộ vs máy chủ, **Backup Export JSON (SHA-256)**, **Restore Dry-run Preview** + xác nhận tường minh, **Safe Logout Warning** khi còn pending outbox.
+  - `AppShell`: liên kết Cài đặt & Đồng bộ, huy hiệu trạng thái sync/pending, **Cold-start Notice** (>2.5s) và banner offline thật.
+- **Thư viện 13 ảnh chụp Playwright thật (Phase 3):** [SCREENSHOT_INDEX.md](../reports/ui-phase3/SCREENSHOT_INDEX.md).

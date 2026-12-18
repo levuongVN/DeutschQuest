@@ -1,0 +1,119 @@
+rules_version = '2';
+
+// =============================================================================
+// DeutschQuest Cloud Firestore Security Rules
+// =============================================================================
+//
+// Architecture & Authority Model (API-Only Personal Data):
+//   React PWA -> Firebase Auth (Google ID Token) -> ASP.NET Core .NET 10 API
+//   (Firebase Admin SDK) -> Cloud Firestore (Spark Free Tier)
+//
+// Security Policy:
+//   - DENY ALL direct client SDK reads and writes across the entire database.
+//   - Frontend clients MUST NEVER directly access Cloud Firestore.
+//   - All authorized reads and writes are mediated exclusively by the
+//     ASP.NET Core backend API using the Firebase Admin SDK.
+//   - IMPORTANT: Firebase Admin SDK bypasses Firestore Security Rules by design.
+//     Therefore, the backend API MUST enforce and test:
+//       1. Firebase ID token verification (signature, issuer, audience, expiry)
+//       2. Strict UID allowlist authorization
+//       3. Principal-derived document paths (/users/{verifiedUid}/**) --
+//          never trusting a client-supplied uid
+//       4. Schema/type/size validation, immutable field protection,
+//          epoch/revision checks, and transactional operationReceipts
+//
+// =============================================================================
+// Assumed Data Model (Mediated by Backend API via Firebase Admin SDK)
+// =============================================================================
+//
+// Root Namespace: /users/{uid}
+//   All personal user data is strictly partitioned under /users/{uid}/**,
+//   where {uid} is derived exclusively from the verified Firebase Auth principal
+//   on the server. No public or cross-user collections exist in Firestore
+//   (public curriculum and dictionary packs are served statically as versioned JSON).
+//
+// Subcollection: /users/{uid}/settings/{docId}
+//   Document ID: "main"
+//   Fields:
+//     - schemaVersion: int (required) - schema migration version
+//     - revision: int (required, monotonic) - optimistic concurrency counter
+//     - updatedAt: timestamp (required, server-set) - last modification UTC
+//     - preferences / curriculumSelection: map/string (validated by backend API)
+//
+// Subcollection: /users/{uid}/meta/{docId}
+//   Document ID: "retention"
+//   Fields:
+//     - minEpoch: int (required, monotonic) - minimum accepted sync epoch
+//     - checkpointVersion: int (required) - last safe compaction checkpoint
+//     - updatedAt: timestamp (required, server-set)
+//
+// Subcollection: /users/{uid}/operationReceipts/{operationId}
+//   Document ID: client-generated immutable operationId (idempotency key)
+//   Fields:
+//     - operationId: string (required, immutable)
+//     - entityType: string (required, immutable)
+//     - entityId: string (required, immutable)
+//     - status: string (required, immutable) - applied | conflict | rejected
+//     - resultRevision: int (optional, immutable)
+//     - createdAt: timestamp (required, server-set, immutable)
+//
+// Subcollection: /users/{uid}/syncChanges/{changeId}
+//   Document ID: server-generated deterministic changeId
+//   Fields:
+//     - changeId: string (required, immutable)
+//     - entityType: string (required)
+//     - entityId: string (required)
+//     - operationType: string (required) - upsert | tombstone
+//     - revision: int (required)
+//     - epoch: int (required)
+//     - updatedAt: timestamp (required, server-set)
+//     - payload: map (optional, bounded size; null for tombstones)
+//
+// Subcollection: /users/{uid}/devices/{deviceId}
+//   Document ID: deviceId
+//   Fields:
+//     - deviceId: string (required)
+//     - lastSyncCursor: string (optional)
+//     - lastEpoch: int (required)
+//     - lastSeenAt: timestamp (required, server-set)
+//
+// Learning & Personal Domain Subcollections (Phase 3+ / Future Phases):
+//   - /users/{uid}/decks/{deckId}
+//   - /users/{uid}/vocabulary/{vocabId}
+//   - /users/{uid}/customWords/{wordId}
+//   - /users/{uid}/reviewCards/{cardId}        (stable ID: wordId + skill)
+//   - /users/{uid}/reviewHistory/{eventId}     (append-only review events)
+//   - /users/{uid}/grammarProgress/{topicId}
+//   - /users/{uid}/translationAttempts/{attemptId}
+//   - /users/{uid}/mistakes/{mistakeId}
+//   - /users/{uid}/notes/{noteId}
+//   - /users/{uid}/bookmarks/{bookmarkId}
+//   - /users/{uid}/dailyStats/{dateKey}
+//   - /users/{uid}/monthlyStats/{monthKey}
+//   - /users/{uid}/studySessions/{sessionId}
+//   - /users/{uid}/achievements/{achievementId}
+//   - /users/{uid}/inventory/{itemId}
+//   - /users/{uid}/aiUsage/{usageId}
+//   - /users/{uid}/contentDrafts/{draftId}
+//
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Explicit defense-in-depth deny on all user namespaces and subcollections.
+    // All personal data access must go through the authenticated .NET API
+    // (Firebase Admin SDK). Direct client SDK access is strictly forbidden.
+    match /users/{uid} {
+      allow read, write: if false;
+
+      match /{subcollection=**} {
+        allow read, write: if false;
+      }
+    }
+
+    // Default deny-all fallback across the entire Firestore database.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,13 +1,20 @@
-# Hợp đồng API dự kiến
+# Hợp đồng API (`/api/v1`) — Phase 3
 
-REST /api/v1, DTO có kiểu, OpenAPI, UTC ISO-8601, kích thước request và batch giới hạn. Tất cả thao tác cá nhân dùng Bearer ID token đã kiểm issuer, audience, expiry và allowlist. 401 khi thiếu/sai token, 403 khi không được phép, 409 khi conflict, 410 khi cursor hết hạn, 429 khi giới hạn. Lỗi theo Problem Details với request ID an toàn.
+OpenAPI JSON tự động xuất tại `GET /openapi/v1.json`. Mọi thời gian đều là UTC ISO-8601 từ server. Giới hạn kích thước payload toàn cục: `256 KiB` (`413 Payload Too Large`); rate limit: `120 req/phút/IP` (`429`); batch push tối đa `50` thao tác/lượt; pagination pull/checkpoint hữu hạn (`1..100`).
 
-| Route đề xuất | Đầu vào | Kết quả và bất biến |
-|---|---|---|
-| GET /me | token | profile/settings của principal |
-| POST /sync/push | deviceId, epoch, operations có id/baseRevision/entity/type/payload | receipt cũ khi replay, trạng thái từng operation, atomic theo operation |
-| GET /sync/pull | cursor, limit, epoch | changes/tombstones, nextCursor và hasMore, thứ tự ổn định |
-| POST /backup/preview | schemaVersion, digest, counts | danh sách xung đột, chưa ghi dữ liệu |
-| POST /ai/grade | item/version, hướng dịch, câu, consent | kết quả đã validate hoặc NeedsReview, quota backend |
+Tất cả endpoint `/api/v1/**` yêu cầu `Authorization: Bearer <Firebase ID Token>` hợp lệ và UID thuộc `Firebase:AllowedUids` (`401` khi thiếu/sai token, `403` khi ngoài allowlist). Không bao giờ đọc UID từ body/query để xác định danh tính. Lỗi trả về chuẩn `ProblemDetails` kèm `traceId`, không lộ stack trace/secret.
 
-Test sau này: mất ACK → retry không nhân đôi; đổi UID → không đọc chéo; stale epoch → giữ outbox rồi reconcile; free quota chưa rõ → không gửi provider. Liveness chỉ kiểm tiến trình, readiness không kích hoạt truy vấn DB/AI định kỳ.
+| Method & Route | Auth | Đầu vào chính | Phản hồi & Bất biến |
+|---|---|---|---|
+| `GET /health` | Public | — | `200 OK` (`status`, `service`, `serverTimeUtc`). Không ping Firestore/Gemini. |
+| `GET /openapi/v1.json` | Public | — | OpenAPI 3.x contract JSON. |
+| `GET /api/v1/me` | Bearer + Allowlist | — | `UserProfileResponse`: `uid`, `email`, `displayName`, `settings`, `currentEpoch`, `minAcceptedEpoch`, `serverTimeUtc`. |
+| `GET /api/v1/profile/settings` | Bearer + Allowlist | — | `UserSettings` của principal. |
+| `PUT /api/v1/profile/settings` | Bearer + Allowlist | `UpdateSettingsRequest` (FluentValidation) | Cập nhật atomic kèm `baseRevision`/`operationId`, tạo `syncChange` & `operationReceipt`; `409` nếu xung đột revision. |
+| `POST /api/v1/sync/push` | Bearer + Allowlist | `deviceId`, `epoch`, `oldestPendingEventUtc`, `operations[]` (1..50) | Transaction kiểm epoch/receipt/revision/tombstone -> trả từng kết quả (`Applied`, `DuplicateReplay`, `Conflict`, `TombstoneRejected`); `410` nếu `epoch < minAcceptedEpoch` hoặc có thao tác thuộc epoch đã hết hạn. |
+| `GET /api/v1/sync/pull` | Bearer + Allowlist | `cursor`, `limit` (1..100), `epoch`, `deviceId` | Trả `changes[]` (gồm tombstones), `nextCursor`, `hasMore`, sắp ổn định theo `(updatedAt, changeId)`; `410` nếu stale epoch. |
+| `GET /api/v1/sync/checkpoint` | Bearer + Allowlist | `page` (>=1), `pageSize` (1..100) | Snapshot phân trang hiện hành + `latestCursor` + `currentEpoch`/`minAcceptedEpoch` để thiết bị offline >180 ngày rebase an toàn. |
+| `GET /api/v1/backup/export` | Bearer + Allowlist | — | `BackupEnvelope` JSON (`schemaVersion: 1.0.0`, `uid`, `contentVersions`, `recordCounts`, `payload`, `sha256Digest`). Tải thẳng về máy người dùng, không lưu lâu dài trên Render disk. |
+| `POST /api/v1/backup/preview` | Bearer + Allowlist | `backup`, `mode` (`merge`\|`replace`) | Dry-run **không ghi DB**: kiểm schema, `sha256Digest`, `uid == principal.Uid` và trả bảng `diffs[]` + `errors[]`. |
+| `POST /api/v1/backup/restore` | Bearer + Allowlist | `backup`, `mode`, `confirmed: true` | Từ chối `400` nếu `confirmed != true`, sai checksum hoặc khác UID; áp dụng khôi phục an toàn và trả revision/epoch mới. |
+| `GET /api/v1/retention/status` | Bearer + Allowlist | — | Trả `currentEpoch`, `minAcceptedEpoch`, `compactionCandidateDays: 180`, `safeCompactionEligible`, `compactionBlockReason`, `receiptCount`, `changeCount`, `devices[]`. |

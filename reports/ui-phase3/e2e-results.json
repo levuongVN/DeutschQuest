@@ -1,0 +1,148 @@
+{
+  "ranAtUtc": "2026-12-18T10:41:43.465Z",
+  "results": [
+    {
+      "name": "E2E-01 Login via Firebase Auth Emulator (User A)",
+      "passed": true,
+      "details": "Loaded /settings for uid-test-user-a"
+    },
+    {
+      "name": "E2E-02 Settings edit persisted across full reload (Firestore Emulator)",
+      "passed": true,
+      "details": "displayName=Minh Emulator A, dailyTargetMinutes=35"
+    },
+    {
+      "name": "E2E-03 Offline edit -> online sync persisted to Firestore Emulator",
+      "passed": true,
+      "details": "After offline queue & reconnect reload: displayName=Minh Offline Queued"
+    },
+    {
+      "name": "E2E-04 Retry after lost ACK uses identical operationId (idempotent DuplicateReplay)",
+      "passed": true,
+      "details": "Captured operationIds: op-d40b8698-0032-48c4-bd89-3b58e3bb8b17, op-d40b8698-0032-48c4-bd89-3b58e3bb8b17"
+    },
+    {
+      "name": "E2E-05 Backup export & Restore dry-run preview (zero DB mutation)",
+      "passed": true,
+      "details": "Preview valid with diff; post-reload displayName=Minh Temporary Before Preview"
+    },
+    {
+      "name": "E2E-06 Account switch User A -> User B isolates cache & Firestore data",
+      "passed": true,
+      "details": "User B displayName=Test User B"
+    },
+    {
+      "name": "E2E-07 Non-allowlisted UID renders 403 Access Denied view",
+      "passed": true,
+      "details": "Verified access-denied-view"
+    },
+    {
+      "name": "E2E-08a Phase 2.1 regression: edit after grading invalidates old outcome",
+      "passed": true,
+      "details": "Old outcome & Next button hidden until re-graded"
+    },
+    {
+      "name": "E2E-08b Phase 2.1 regression: Dictionary & Grammar Drawer focus restoration",
+      "passed": true,
+      "details": "dictFocused=true, gramFocused=true"
+    },
+    {
+      "name": "E2E-09 Mobile 390x844 responsive check (zero horizontal overflow on Login & Settings)",
+      "passed": true,
+      "details": "loginOverflow=false, settingsOverflow=false"
+    }
+  ],
+  "screenshots": [
+    {
+      "fileName": "login-desktop-light.png",
+      "relativePath": "reports/ui-phase3/screenshots/login-desktop-light.png",
+      "viewport": "1280x800",
+      "theme": "light",
+      "screen": "Login (Emulator)"
+    },
+    {
+      "fileName": "login-desktop-dark.png",
+      "relativePath": "reports/ui-phase3/screenshots/login-desktop-dark.png",
+      "viewport": "1280x800",
+      "theme": "dark",
+      "screen": "Login (Emulator)"
+    },
+    {
+      "fileName": "settings-desktop-light.png",
+      "relativePath": "reports/ui-phase3/screenshots/settings-desktop-light.png",
+      "viewport": "1280x800",
+      "theme": "light",
+      "screen": "Settings & Sync"
+    },
+    {
+      "fileName": "settings-desktop-dark.png",
+      "relativePath": "reports/ui-phase3/screenshots/settings-desktop-dark.png",
+      "viewport": "1280x800",
+      "theme": "dark",
+      "screen": "Settings & Sync"
+    },
+    {
+      "fileName": "settings-offline-desktop-light.png",
+      "relativePath": "reports/ui-phase3/screenshots/settings-offline-desktop-light.png",
+      "viewport": "1280x800",
+      "theme": "light",
+      "screen": "Settings Offline Outbox"
+    },
+    {
+      "fileName": "backup-preview-desktop-light.png",
+      "relativePath": "reports/ui-phase3/screenshots/backup-preview-desktop-light.png",
+      "viewport": "1280x800",
+      "theme": "light",
+      "screen": "Backup & Restore Preview"
+    },
+    {
+      "fileName": "backup-preview-desktop-dark.png",
+      "relativePath": "reports/ui-phase3/screenshots/backup-preview-desktop-dark.png",
+      "viewport": "1280x800",
+      "theme": "dark",
+      "screen": "Backup & Restore Preview"
+    },
+    {
+      "fileName": "access-denied-desktop-light.png",
+      "relativePath": "reports/ui-phase3/screenshots/access-denied-desktop-light.png",
+      "viewport": "1280x800",
+      "theme": "light",
+      "screen": "Access Denied (403)"
+    },
+    {
+      "fileName": "access-denied-desktop-dark.png",
+      "relativePath": "reports/ui-phase3/screenshots/access-denied-desktop-dark.png",
+      "viewport": "1280x800",
+      "theme": "dark",
+      "screen": "Access Denied (403)"
+    },
+    {
+      "fileName": "login-mobile-light.png",
+      "relativePath": "reports/ui-phase3/screenshots/login-mobile-light.png",
+      "viewport": "390x844",
+      "theme": "light",
+      "screen": "Login (Mobile)"
+    },
+    {
+      "fileName": "login-mobile-dark.png",
+      "relativePath": "reports/ui-phase3/screenshots/login-mobile-dark.png",
+      "viewport": "390x844",
+      "theme": "dark",
+      "screen": "Login (Mobile)"
+    },
+    {
+      "fileName": "settings-mobile-light.png",
+      "relativePath": "reports/ui-phase3/screenshots/settings-mobile-light.png",
+      "viewport": "390x844",
+      "theme": "light",
+      "screen": "Settings & Sync (Mobile)"
+    },
+    {
+      "fileName": "settings-mobile-dark.png",
+      "relativePath": "reports/ui-phase3/screenshots/settings-mobile-dark.png",
+      "viewport": "390x844",
+      "theme": "dark",
+      "screen": "Settings & Sync (Mobile)"
+    }
+  ]
+}

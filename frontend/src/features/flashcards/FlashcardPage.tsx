@@ -1,40 +1,210 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { RotateCw, Volume2, VolumeX } from 'lucide-react';
-import { PROTOTYPE_LEXEMES, type PrototypeLexeme } from '@/data/prototypeFixtures';
+import {
+  CheckCircle2,
+  Download,
+  FolderPlus,
+  Layers,
+  Plus,
+  RotateCw,
+  Search,
+  Star,
+  Trash2,
+  Upload,
+  Volume2,
+  VolumeX,
+  XCircle,
+} from 'lucide-react';
+import { PROTOTYPE_LEXEMES } from '@/data/prototypeFixtures';
 import { ArticlePill, Badge, Button, ProgressBar } from '@/components/ui/Primitives';
 import { usePrototype, type SessionMistake } from '@/context/PrototypeContext';
+import { useAuthSyncStore } from '@/store/useAuthSyncStore';
+import {
+  ensureStarterPersonalDeck,
+  getOrCreateDeviceId,
+  getUserOfflineDb,
+  recordLearningEventOfflineAtomic,
+  saveStudySessionOffline,
+  type DeckRecord,
+  type ExerciseMode,
+  type FsrsCardRecord,
+  type FsrsRating,
+  type StudySessionRecord,
+  type StudyVocabRecord,
+} from '@/lib/offlineDb';
+import {
+  buildFsrsCardId,
+  createNewFsrsCard,
+  previewFsrsIntervals,
+  scheduleFsrsCard,
+} from '@/lib/fsrsClient';
+import {
+  exportVocabAsCsv,
+  generateExercises,
+  GENERATION_VERSION,
+  parseVocabImportPreview,
+  type GeneratedExerciseItem,
+  type VocabImportPreview,
+} from '@/lib/exerciseGenerator';
 
-type Rating = 'Again' | 'Hard' | 'Good' | 'Easy';
+const FALLBACK_STARTER_WORDS: StudyVocabRecord[] = PROTOTYPE_LEXEMES.slice(0, 5).map((p) => ({
+  wordId: p.id,
+  deckId: 'deck-personal-a1-starter',
+  lemmaNfc: p.lemma,
+  article: p.article,
+  plural: p.plural ?? null,
+  pos: p.pos === 'Danh từ' ? 'noun' : p.pos === 'Động từ' ? 'verb' : 'noun',
+  level: p.cefr,
+  meaningVi: p.meaningVi,
+  exampleDe: p.exampleDe,
+  exampleVi: p.exampleVi,
+  favorite: false,
+  reviewProvenance: 'Personal',
+  contentVersion: 'personal-v1',
+  updatedAtUtc: '2026-12-18T00:00:00Z',
+}));
 
-interface CardRatingRecord {
-  card: PrototypeLexeme;
-  rating: Rating;
-}
-
-const RATINGS: { key: Rating; label: string; sub: string; shortcut: string; toneClass: string }[] = [
-  { key: 'Again', label: 'Học lại', sub: '1 phút', shortcut: '1', toneClass: 'border-[var(--brand-error)]/50 text-[var(--brand-error)] hover:bg-[var(--brand-error-soft)]' },
-  { key: 'Hard', label: 'Khó', sub: '10 phút', shortcut: '2', toneClass: 'border-[var(--brand-fox)]/50 text-[var(--brand-fox-ink)] hover:bg-[var(--brand-fox-soft)]' },
-  { key: 'Good', label: 'Tốt', sub: '1 ngày', shortcut: '3', toneClass: 'border-[var(--brand-primary)]/50 text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-soft)]' },
-  { key: 'Easy', label: 'Rất dễ', sub: '4 ngày', shortcut: '4', toneClass: 'border-[var(--brand-secondary)]/50 text-[var(--brand-secondary-ink)] hover:bg-[var(--brand-secondary-soft)]' },
+const PRACTICE_MODES: { mode: ExerciseMode; label: string; skillLabel: string }[] = [
+  { mode: 'Flashcard', label: 'Flashcard (FSRS)', skillLabel: 'Nghĩa (Meaning)' },
+  { mode: 'McqDeToVi', label: 'Trắc nghiệm DE→VI', skillLabel: 'Nghĩa (Meaning)' },
+  { mode: 'Article', label: 'Mạo từ (Artikel)', skillLabel: 'Mạo từ (Article)' },
+  { mode: 'Plural', label: 'Số nhiều (Plural)', skillLabel: 'Số nhiều (Plural)' },
+  { mode: 'Spelling', label: 'Gõ chính tả', skillLabel: 'Chính tả (Spelling)' },
+  { mode: 'AuxiliaryHabenSein', label: 'haben / sein', skillLabel: 'Chia động từ' },
+  { mode: 'PartizipII', label: 'Partizip II', skillLabel: 'Chia động từ' },
 ];
 
+const UMLAUT_CHARS = ['ä', 'ö', 'ü', 'Ä', 'Ö', 'Ü', 'ß'] as const;
+
 export const FlashcardPage: React.FC = () => {
-  const deck = PROTOTYPE_LEXEMES.slice(0, 5);
+  const [activeTab, setActiveTab] = useState<'practice' | 'decks'>('practice');
+  const [practiceMode, setPracticeMode] = useState<ExerciseMode>('Flashcard');
+  const [decks, setDecks] = useState<DeckRecord[]>([]);
+  const [vocabItems, setVocabItems] = useState<StudyVocabRecord[]>(FALLBACK_STARTER_WORDS);
+  const [cardsMap, setCardsMap] = useState<Record<string, FsrsCardRecord>>({});
+  const [sessionExercises, setSessionExercises] = useState<GeneratedExerciseItem[]>(() =>
+    FALLBACK_STARTER_WORDS.map((item) => ({
+      exerciseId: `ex-Flashcard-${item.wordId}`,
+      wordId: item.wordId,
+      skill: 'Meaning',
+      mode: 'Flashcard',
+      prompt: item.article ? `${item.article} ${item.lemmaNfc}` : item.lemmaNfc,
+      subPrompt: item.pos,
+      expectedAnswer: item.meaningVi,
+      acceptedAnswers: [item.meaningVi, ...(item.acceptedVariants ?? [])],
+      item,
+      contentVersion: item.contentVersion,
+      generationVersion: GENERATION_VERSION,
+    })),
+  );
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const [ratingsById, setRatingsById] = useState<Record<string, CardRatingRecord>>({});
-  const [audioStatus, setAudioStatus] = useState<string>('');
+  const [typedAnswer, setTypedAnswer] = useState('');
+  const [exerciseFeedback, setExerciseFeedback] = useState<{ correct: boolean; expected: string } | null>(null);
+  const [sessionRecords, setSessionRecords] = useState<
+    Record<string, { item: StudyVocabRecord; rating: FsrsRating; prompt: string; userAnswer: string; expected: string }>
+  >({});
+  const [audioStatus, setAudioStatus] = useState('');
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  // Deck CRUD & Import/Export state
+  const [deckSearch, setDeckSearch] = useState('');
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [newWordLemma, setNewWordLemma] = useState('');
+  const [newWordArticle, setNewWordArticle] = useState<'' | 'der' | 'die' | 'das'>('');
+  const [newWordPlural, setNewWordPlural] = useState('');
+  const [newWordPos, setNewWordPos] = useState<'noun' | 'verb' | 'adj'>('noun');
+  const [newWordMeaning, setNewWordMeaning] = useState('');
+  const [importText, setImportText] = useState('');
+  const [importPreview, setImportPreview] = useState<VocabImportPreview | null>(null);
+  const [deckNotice, setDeckNotice] = useState<string | null>(null);
+
   const navigate = useNavigate();
   const { setLastSession, announce, commandOpen } = usePrototype();
+  const { profile, authStatus, triggerSync } = useAuthSyncStore();
+  const effectiveUid = profile?.uid ?? 'guest-local';
+  const sessionInProgressRef = useRef(false);
 
-  const card = deck[index]!;
+  // Freeze session exercises when vocabItems or practiceMode changes (NEVER re-sort mid-session on cardsMap update!)
+  const buildSessionQueue = useCallback(
+    (items: StudyVocabRecord[], mode: ExerciseMode, cardsSnapshot: Record<string, FsrsCardRecord>): GeneratedExerciseItem[] => {
+      if (mode === 'Flashcard') {
+        const nowIso = new Date().toISOString();
+        const sorted = [...items].sort((a, b) => {
+          const cA = cardsSnapshot[buildFsrsCardId(a.wordId, 'Meaning')];
+          const cB = cardsSnapshot[buildFsrsCardId(b.wordId, 'Meaning')];
+          const dueA = cA ? cA.dueAtUtc <= nowIso : true;
+          const dueB = cB ? cB.dueAtUtc <= nowIso : true;
+          if (dueA !== dueB) return dueA ? -1 : 1;
+          return 0;
+        });
+        return sorted.slice(0, 5).map((item) => ({
+          exerciseId: `ex-Flashcard-${item.wordId}`,
+          wordId: item.wordId,
+          skill: 'Meaning',
+          mode: 'Flashcard',
+          prompt: item.article ? `${item.article} ${item.lemmaNfc}` : item.lemmaNfc,
+          subPrompt: item.pos,
+          expectedAnswer: item.meaningVi,
+          acceptedAnswers: [item.meaningVi, ...(item.acceptedVariants ?? [])],
+          item,
+          contentVersion: item.contentVersion,
+          generationVersion: GENERATION_VERSION,
+        }));
+      }
+      return generateExercises(items, mode, 20261218, 6);
+    },
+    [],
+  );
+
+  // Load real UID-scoped decks, personal vocab (including Dictionary-saved words) & FSRS review cards from Dexie
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const { decks: loadedDecks, vocabItems: loadedWords } = await ensureStarterPersonalDeck(effectiveUid);
+      const db = getUserOfflineDb(effectiveUid);
+      const allCards = await db.reviewCards.toArray();
+      if (!active) return;
+
+      setDecks(loadedDecks);
+      const nextWords = loadedWords.length > 0 ? loadedWords : FALLBACK_STARTER_WORDS;
+      setVocabItems(nextWords);
+      const map: Record<string, FsrsCardRecord> = {};
+      for (const c of allCards) map[c.cardId] = c;
+      setCardsMap(map);
+      if (!sessionInProgressRef.current) {
+        setSessionExercises(buildSessionQueue(nextWords, practiceMode, map));
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [effectiveUid, refreshTick, practiceMode, buildSessionQueue]);
+
+  const currentEx = sessionExercises[index] ?? null;
+  const currentCard: FsrsCardRecord | null = currentEx
+    ? (cardsMap[buildFsrsCardId(currentEx.wordId, currentEx.skill)] ??
+      createNewFsrsCard(currentEx.wordId, currentEx.skill))
+    : null;
+  const fsrsPreview = useMemo(
+    () => (currentCard ? previewFsrsIntervals(currentCard) : null),
+    [currentCard],
+  );
+
+  const dueCount = useMemo(() => {
+    const nowIso = new Date().toISOString();
+    return vocabItems.filter((w) => {
+      const c = cardsMap[buildFsrsCardId(w.wordId, 'Meaning')];
+      return !c || c.dueAtUtc <= nowIso;
+    }).length;
+  }, [vocabItems, cardsMap]);
+
   const hasSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
   const speakGerman = (text: string) => {
     if (!hasSpeech) {
-      setAudioStatus('Trình duyệt không hỗ trợ phát âm de-DE; hiển thị IPA thay thế.');
+      setAudioStatus('Trình duyệt không hỗ trợ Web Speech TTS de-DE.');
       return;
     }
     try {
@@ -45,63 +215,154 @@ export const FlashcardPage: React.FC = () => {
       window.speechSynthesis.speak(utter);
       setAudioStatus(`Đang đọc: "${text}"`);
     } catch {
-      setAudioStatus('Không thể phát âm tự động; vui lòng xem phiên âm IPA.');
+      setAudioStatus('Không thể phát âm tự động.');
     }
   };
 
-  const handleRate = (rating: Rating) => {
-    const updatedRatings: Record<string, CardRatingRecord> = {
-      ...ratingsById,
-      [card.id]: { card, rating },
+  const commitReviewAndAdvance = useCallback(
+    (ex: GeneratedExerciseItem, rating: FsrsRating, userAnswer: string) => {
+      sessionInProgressRef.current = true;
+      const nowIso = new Date().toISOString();
+      const existingCard =
+        cardsMap[buildFsrsCardId(ex.wordId, ex.skill)] ?? createNewFsrsCard(ex.wordId, ex.skill, nowIso);
+      const nextCard = scheduleFsrsCard(existingCard, rating, nowIso);
+      const outcome: 'correct' | 'incorrect' | 'needs_review' =
+        rating === 'Good' || rating === 'Easy' ? 'correct' : rating === 'Hard' ? 'needs_review' : 'incorrect';
+
+      setCardsMap((prev) => ({ ...prev, [nextCard.cardId]: nextCard }));
+      const updated = {
+        ...sessionRecords,
+        [ex.exerciseId]: {
+          item: ex.item,
+          rating,
+          prompt: ex.prompt,
+          userAnswer,
+          expected: `${ex.item.article ? ex.item.article + ' ' : ''}${ex.item.lemmaNfc} — ${ex.expectedAnswer}`,
+        },
+      };
+      setSessionRecords(updated);
+      announce(`Đã ghi nhận ${ex.item.lemmaNfc} (${ex.skill}): ${rating}`);
+
+      const persistEvent = async () => {
+        const deviceId = await getOrCreateDeviceId(effectiveUid);
+        await recordLearningEventOfflineAtomic(
+          effectiveUid,
+          {
+            eventId: `ev-${crypto.randomUUID()}`,
+            deviceId,
+            wordId: ex.wordId,
+            skill: ex.skill,
+            mode: ex.mode,
+            rating,
+            outcome,
+            hintsUsed: 0,
+            occurredAtUtc: nowIso,
+            contentVersion: ex.contentVersion,
+            generationVersion: ex.generationVersion,
+            reliability: ex.mode === 'Flashcard' ? 'self_assessed' : 'confirmed',
+            userAnswer,
+            expectedAnswer: ex.expectedAnswer,
+            synced: false,
+          },
+          nextCard,
+          { queueSync: authStatus === 'authenticated' },
+        );
+      };
+
+      if (index + 1 >= sessionExercises.length) {
+        const allRecs = sessionExercises
+          .map((e) => updated[e.exerciseId])
+          .filter((r): r is NonNullable<typeof r> => Boolean(r));
+
+        const correctCount = allRecs.filter((r) => r.rating === 'Good' || r.rating === 'Easy').length;
+        const needsReviewCount = allRecs.filter((r) => r.rating === 'Hard').length;
+        const incorrectCount = allRecs.filter((r) => r.rating === 'Again').length;
+
+        const mistakes: SessionMistake[] = allRecs
+          .filter((r) => r.rating === 'Again' || r.rating === 'Hard')
+          .map((r) => ({
+            id: r.item.wordId,
+            prompt: `${r.item.article ? r.item.article + ' ' : ''}${r.item.lemmaNfc} (${r.item.pos})`,
+            userAnswer: r.userAnswer,
+            expected: r.expected,
+            status: r.rating === 'Hard' ? 'needs_review' : 'incorrect',
+            noteVi:
+              r.rating === 'Again'
+                ? 'FSRS đặt lịch ôn lại sau 10 phút để củng cố trí nhớ chủ động.'
+                : 'Đã nhớ nhưng còn ngập ngừng — FSRS rút ngắn khoảng ôn tiếp theo.',
+          }));
+
+        const summary: StudySessionRecord = {
+          sessionId: `sess-${crypto.randomUUID()}`,
+          sourceLabel: `Ôn từ vựng FSRS · ${PRACTICE_MODES.find((m) => m.mode === practiceMode)?.label ?? practiceMode}`,
+          retryRoute: '/flashcards',
+          mode: practiceMode,
+          totalItems: sessionExercises.length,
+          correctCount,
+          needsReviewCount,
+          incorrectCount,
+          xpEarned: 20 + correctCount * 6 + needsReviewCount * 3,
+          durationMinutes: Math.max(1, Math.round(sessionExercises.length * 0.8)),
+          mistakes,
+          completedAtUtc: nowIso,
+        };
+
+        setLastSession(summary);
+        void (async () => {
+          await persistEvent();
+          await saveStudySessionOffline(effectiveUid, summary);
+          if (authStatus === 'authenticated' && navigator.onLine) {
+            void triggerSync();
+          }
+        })();
+        navigate('/result');
+        return;
+      }
+
+      setIndex((i) => i + 1);
+      setFlipped(false);
+      setTypedAnswer('');
+      setExerciseFeedback(null);
+      setAudioStatus('');
+      void persistEvent();
+    },
+    [
+      cardsMap,
+      effectiveUid,
+      authStatus,
+      sessionRecords,
+      announce,
+      index,
+      sessionExercises,
+      practiceMode,
+      setLastSession,
+      triggerSync,
+      navigate,
+    ],
+  );
+
+  const handleFlashcardRate = (rating: FsrsRating) => {
+    if (!currentEx) return;
+    const labelMap: Record<FsrsRating, string> = {
+      Again: 'Đánh giá: Học lại',
+      Hard: 'Đánh giá: Khó',
+      Good: 'Đánh giá: Tốt',
+      Easy: 'Đánh giá: Rất dễ',
     };
-    setRatingsById(updatedRatings);
-    announce(`Đã đánh giá thẻ ${card.lemma}: ${rating}`);
-
-    if (index + 1 >= deck.length) {
-      // Aggregate ALL rated cards accurately across the entire deck
-      const allRecords = deck
-        .map((c) => updatedRatings[c.id])
-        .filter((r): r is CardRatingRecord => Boolean(r));
-
-      const correctCount = allRecords.filter((r) => r.rating === 'Good' || r.rating === 'Easy').length;
-      const needsReviewCount = allRecords.filter((r) => r.rating === 'Hard').length;
-      const incorrectCount = allRecords.filter((r) => r.rating === 'Again').length;
-
-      const mistakes: SessionMistake[] = allRecords
-        .filter((r) => r.rating === 'Again' || r.rating === 'Hard')
-        .map((r) => ({
-          id: r.card.id,
-          prompt: `${r.card.article ? r.card.article + ' ' : ''}${r.card.lemma} (${r.card.pos})`,
-          userAnswer: r.rating === 'Again' ? 'Đánh giá: Học lại' : 'Đánh giá: Khó',
-          expected: `${r.card.article ? r.card.article + ' ' : ''}${r.card.lemma} — ${r.card.meaningVi}`,
-          status: r.rating === 'Hard' ? 'needs_review' : 'incorrect',
-          noteVi:
-            r.rating === 'Again'
-              ? 'Ưu tiên lặp lại sớm ở phiên kế tiếp để củng cố trí nhớ chủ động.'
-              : 'Đã nhớ nhưng còn ngập ngừng — nên ôn lại cùng câu ví dụ.',
-        }));
-
-      setLastSession({
-        sourceLabel: 'Ôn thẻ từ vựng A1',
-        retryRoute: '/flashcards',
-        totalItems: deck.length,
-        correctCount,
-        needsReviewCount,
-        incorrectCount,
-        xpEarned: 20 + correctCount * 6 + needsReviewCount * 3,
-        durationMinutes: 4,
-        mistakes,
-      });
-      navigate('/result');
-      return;
-    }
-
-    setIndex((i) => i + 1);
-    setFlipped(false);
-    setAudioStatus('');
+    void commitReviewAndAdvance(currentEx, rating, labelMap[rating]);
   };
 
+  const handleCheckNonFlashcard = (submitted: string) => {
+    if (!currentEx) return;
+    const norm = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+    const isCorrect = currentEx.acceptedAnswers.some((a) => norm(a) === norm(submitted));
+    setExerciseFeedback({ correct: isCorrect, expected: currentEx.expectedAnswer });
+    setTypedAnswer(submitted);
+  };
+
+  // Keyboard shortcuts for Flashcard mode
   useEffect(() => {
+    if (activeTab !== 'practice' || practiceMode !== 'Flashcard') return;
     const onKey = (e: KeyboardEvent) => {
       if (commandOpen) return;
       const target = e.target as HTMLElement | null;
@@ -112,141 +373,565 @@ export const FlashcardPage: React.FC = () => {
         e.preventDefault();
         setFlipped((f) => !f);
       } else if (flipped && ['1', '2', '3', '4'].includes(e.key)) {
-        const map: Record<string, Rating> = { '1': 'Again', '2': 'Hard', '3': 'Good', '4': 'Easy' };
+        const map: Record<string, FsrsRating> = { '1': 'Again', '2': 'Hard', '3': 'Good', '4': 'Easy' };
         const chosen = map[e.key];
-        if (chosen) handleRate(chosen);
+        if (chosen) handleFlashcardRate(chosen);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  // Deck CRUD handlers
+  const handleAddPersonalWord = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newWordLemma.trim() || !newWordMeaning.trim()) return;
+    const db = getUserOfflineDb(effectiveUid);
+    const deckId = decks[0]?.deckId ?? 'deck-personal-a1-starter';
+    const word: StudyVocabRecord = {
+      wordId: `pw-${crypto.randomUUID().slice(0, 10)}`,
+      deckId,
+      lemmaNfc: newWordLemma.normalize('NFC').trim(),
+      article: newWordPos === 'noun' && newWordArticle ? newWordArticle : null,
+      plural: newWordPos === 'noun' && newWordPlural.trim() ? newWordPlural.trim() : null,
+      pos: newWordPos,
+      level: 'A1',
+      meaningVi: newWordMeaning.trim(),
+      favorite: false,
+      reviewProvenance: 'Personal',
+      contentVersion: 'personal-v1',
+      updatedAtUtc: new Date().toISOString(),
+    };
+    await db.vocabItems.put(word);
+    setNewWordLemma('');
+    setNewWordArticle('');
+    setNewWordPlural('');
+    setNewWordMeaning('');
+    setDeckNotice(`Đã thêm "${word.lemmaNfc}" vào bộ từ cá nhân (IndexedDB).`);
+    setRefreshTick((t) => t + 1);
+  };
+
+  const handleToggleFavorite = async (w: StudyVocabRecord) => {
+    const db = getUserOfflineDb(effectiveUid);
+    await db.vocabItems.put({ ...w, favorite: !w.favorite, updatedAtUtc: new Date().toISOString() });
+    setRefreshTick((t) => t + 1);
+  };
+
+  const handleDeleteWord = async (wordId: string) => {
+    const db = getUserOfflineDb(effectiveUid);
+    await db.vocabItems.delete(wordId);
+    setRefreshTick((t) => t + 1);
+  };
+
+  const handlePreviewImport = () => {
+    const deckId = decks[0]?.deckId ?? 'deck-personal-a1-starter';
+    setImportPreview(parseVocabImportPreview(importText, deckId, vocabItems));
+  };
+
+  const handleConfirmImport = async () => {
+    if (!importPreview || importPreview.validItems.length === 0) return;
+    const db = getUserOfflineDb(effectiveUid);
+    await db.vocabItems.bulkPut(importPreview.validItems);
+    setDeckNotice(`Đã nhập ${importPreview.validItems.length} từ mới (bỏ qua ${importPreview.duplicateLemmas.length} từ trùng).`);
+    setImportText('');
+    setImportPreview(null);
+    setRefreshTick((t) => t + 1);
+  };
+
+  const handleExportCsv = () => {
+    const csv = exportVocabAsCsv(vocabItems);
+    if (typeof window !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `deutschquest-vocab-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+    setDeckNotice(`Đã xuất ${vocabItems.length} từ cá nhân ra tệp CSV.`);
+  };
+
+  const filteredDeckWords = vocabItems.filter((w) => {
+    if (onlyFavorites && !w.favorite) return false;
+    const q = deckSearch.trim().toLowerCase();
+    if (!q) return true;
+    return w.lemmaNfc.toLowerCase().includes(q) || w.meaningVi.toLowerCase().includes(q);
+  });
+
+  const RATINGS: { key: FsrsRating; label: string; shortcut: string; toneClass: string }[] = [
+    { key: 'Again', label: 'Học lại', shortcut: '1', toneClass: 'border-[var(--brand-error)]/50 text-[var(--brand-error)] hover:bg-[var(--brand-error-soft)]' },
+    { key: 'Hard', label: 'Khó', shortcut: '2', toneClass: 'border-[var(--brand-fox)]/50 text-[var(--brand-fox-ink)] hover:bg-[var(--brand-fox-soft)]' },
+    { key: 'Good', label: 'Tốt', shortcut: '3', toneClass: 'border-[var(--brand-primary)]/50 text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-soft)]' },
+    { key: 'Easy', label: 'Rất dễ', shortcut: '4', toneClass: 'border-[var(--brand-secondary)]/50 text-[var(--brand-secondary-ink)] hover:bg-[var(--brand-secondary-soft)]' },
+  ];
+
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-2">
+    <div className="max-w-3xl mx-auto space-y-5" data-testid="flashcards-page">
+      {/* Header & Tabs */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            <Badge tone="mint">Thẻ {index + 1} / {deck.length}</Badge>
-            <Badge tone="blue">{card.cefr}</Badge>
+            <Badge tone="mint">FSRS-5 Offline · Lưu thật</Badge>
+            <Badge tone="blue" data-testid="due-cards-badge">
+              Đến hạn: {dueCount}/{vocabItems.length} từ
+            </Badge>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-            Ôn thẻ từ vựng
+            Học từ vựng &amp; Ôn tập FSRS
           </h1>
         </div>
-        <div className="hidden sm:block text-xs text-[var(--text-secondary)]">
-          <kbd className="px-1.5 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)]">Space</kbd> lật thẻ ·{' '}
-          <kbd className="px-1.5 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)]">1–4</kbd> đánh giá
+
+        <div className="flex gap-1.5" role="tablist" aria-label="Chuyển đổi Luyện tập và Quản lý bộ thẻ">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'practice'}
+            onClick={() => setActiveTab('practice')}
+            data-testid="tab-practice"
+            className={`min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold cursor-pointer ${
+              activeTab === 'practice'
+                ? 'border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] text-[var(--brand-primary-ink)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+            }`}
+          >
+            <Layers className="h-4 w-4" aria-hidden="true" />
+            <span>Luyện tập FSRS</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'decks'}
+            onClick={() => setActiveTab('decks')}
+            data-testid="tab-decks"
+            className={`min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold cursor-pointer ${
+              activeTab === 'decks'
+                ? 'border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] text-[var(--brand-primary-ink)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+            }`}
+          >
+            <FolderPlus className="h-4 w-4" aria-hidden="true" />
+            <span>Bộ thẻ &amp; Nhập/Xuất ({vocabItems.length})</span>
+          </button>
         </div>
       </div>
 
-      <ProgressBar value={index + (flipped ? 0.5 : 0)} max={deck.length} label="Tiến độ bộ thẻ" />
-
-      {/* Interactive Flashcard with crisp micro-interaction */}
-      <motion.div
-        key={card.id}
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.18 }}
-        className="dq-card p-6 sm:p-8 min-h-[310px] flex flex-col justify-between gap-6"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <ArticlePill article={card.article} />
-            <Badge tone="neutral">{card.pos}</Badge>
+      {activeTab === 'practice' ? (
+        <div className="space-y-4">
+          {/* Study Mode Picker (honestly disables modes with 0 eligible items) */}
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Chọn chế độ luyện tập">
+            {PRACTICE_MODES.map((m) => {
+              const eligibleCount =
+                m.mode === 'Flashcard'
+                  ? vocabItems.length
+                  : generateExercises(vocabItems, m.mode, 20261218, 6).length;
+              const disabled = eligibleCount === 0;
+              return (
+                <button
+                  key={m.mode}
+                  type="button"
+                  disabled={disabled}
+                  title={disabled ? 'Chưa đủ từ có trường dữ liệu hợp lệ cho chế độ này' : `${eligibleCount} câu khả dụng`}
+                  onClick={() => {
+                    sessionInProgressRef.current = false;
+                    setPracticeMode(m.mode);
+                    setIndex(0);
+                    setFlipped(false);
+                    setTypedAnswer('');
+                    setExerciseFeedback(null);
+                    setSessionRecords({});
+                  }}
+                  data-testid={`mode-${m.mode}`}
+                  className={`min-h-[38px] rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                    disabled
+                      ? 'border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 text-[var(--text-muted)] opacity-55 cursor-not-allowed'
+                      : practiceMode === m.mode
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] text-[var(--brand-primary-ink)] cursor-pointer'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] cursor-pointer'
+                  }`}
+                >
+                  {m.label} ({eligibleCount})
+                </button>
+              );
+            })}
           </div>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => speakGerman(`${card.article ? card.article + ' ' : ''}${card.lemma}`)}
-            aria-label={`Nghe phát âm tiếng Đức của ${card.lemma}`}
-          >
-            {hasSpeech ? <Volume2 className="h-4 w-4" aria-hidden="true" /> : <VolumeX className="h-4 w-4" aria-hidden="true" />}
-            <span>Nghe mẫu</span>
-          </Button>
-        </div>
+          {currentEx && currentCard ? (
+            <>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-secondary)]">
+                  <span>
+                    Câu {index + 1} / {sessionExercises.length} · Kỹ năng: <strong>{currentEx.skill}</strong>
+                  </span>
+                  <span className="font-mono text-[11px]">
+                    FSRS: {currentCard.state} (reps={currentCard.reps}, S={currentCard.stability})
+                  </span>
+                </div>
+                <ProgressBar value={index + 1} max={sessionExercises.length} label="Tiến độ phiên ôn" />
+              </div>
 
-        <div className="text-center space-y-2.5 py-2">
-          <div className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)]" lang="de">
-            {card.article && <span className="font-semibold opacity-75 mr-2">{card.article}</span>}
-            {card.lemma}
-          </div>
-          <div className="text-sm font-mono text-[var(--text-secondary)]">{card.ipa}</div>
-          {card.plural && (
-            <div className="text-sm text-[var(--text-secondary)]" lang="de">
-              Số nhiều: <strong className="text-[var(--text-primary)]">{card.plural}</strong>
+              {practiceMode === 'Flashcard' ? (
+                <motion.div
+                  key={currentEx.exerciseId}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.18 }}
+                  className="dq-card p-6 sm:p-8 space-y-6"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <ArticlePill article={currentEx.item.article ?? null} />
+                      <Badge tone="neutral">{currentEx.item.pos}</Badge>
+                      <Badge tone="blue">{currentEx.item.level}</Badge>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => speakGerman(currentEx.prompt)}
+                      aria-label={`Phát âm ${currentEx.prompt}`}
+                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--brand-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                    >
+                      {hasSpeech ? <Volume2 className="h-5 w-5" aria-hidden="true" /> : <VolumeX className="h-5 w-5" aria-hidden="true" />}
+                    </button>
+                  </div>
+
+                  <div className="py-6 text-center space-y-2">
+                    <div className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)]" lang="de">
+                      {currentEx.prompt}
+                    </div>
+                    {currentEx.item.plural && (
+                      <div className="text-sm text-[var(--text-secondary)]" lang="de">
+                        Pl.: {currentEx.item.plural}
+                      </div>
+                    )}
+                    {audioStatus && <p className="text-xs text-[var(--text-muted)]">{audioStatus}</p>}
+                  </div>
+
+                  {!flipped ? (
+                    <div className="text-center">
+                      <Button type="button" size="lg" onClick={() => setFlipped(true)}>
+                        <RotateCw className="h-4 w-4" aria-hidden="true" />
+                        <span>Lật thẻ xem nghĩa</span>
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-5 border-t border-[var(--border-subtle)] pt-5">
+                      <div className="text-center space-y-1.5">
+                        <div className="text-2xl font-bold text-[var(--brand-primary-ink)]">
+                          {currentEx.expectedAnswer}
+                        </div>
+                        {currentEx.item.exampleDe && (
+                          <p className="text-sm text-[var(--text-primary)]" lang="de">{currentEx.item.exampleDe}</p>
+                        )}
+                        {currentEx.item.exampleVi && (
+                          <p className="text-xs text-[var(--text-secondary)]">{currentEx.item.exampleVi}</p>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        {RATINGS.map((r) => (
+                          <button
+                            key={r.key}
+                            type="button"
+                            onClick={() => handleFlashcardRate(r.key)}
+                            className={`min-h-[56px] rounded-xl border-2 px-3 py-2 text-center transition-colors cursor-pointer ${r.toneClass}`}
+                          >
+                            <div className="text-sm font-bold">{r.label}</div>
+                            <div className="text-[11px] opacity-80">
+                              {fsrsPreview?.[r.key] ?? ''} · phím {r.shortcut}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              ) : (
+                <div className="dq-card p-6 sm:p-8 space-y-5" data-testid="exercise-mode-card">
+                  <div className="space-y-1">
+                    <Badge tone="reward">{currentEx.subPrompt}</Badge>
+                    <h2 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)]" lang="de">
+                      {currentEx.prompt}
+                    </h2>
+                  </div>
+
+                  {currentEx.choices ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {currentEx.choices.map((choice) => (
+                        <button
+                          key={choice}
+                          type="button"
+                          disabled={Boolean(exerciseFeedback)}
+                          onClick={() => handleCheckNonFlashcard(choice)}
+                          data-testid="exercise-choice-btn"
+                          className="min-h-[48px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-4 py-2.5 text-left text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--brand-primary-soft)]/40 cursor-pointer disabled:opacity-65"
+                        >
+                          {choice}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        {UMLAUT_CHARS.map((ch) => (
+                          <button
+                            key={ch}
+                            type="button"
+                            onClick={() => setTypedAnswer((prev) => prev + ch)}
+                            className="min-h-[36px] min-w-[36px] rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)] cursor-pointer"
+                          >
+                            {ch}
+                          </button>
+                        ))}
+                      </div>
+                      <input
+                        type="text"
+                        value={typedAnswer}
+                        disabled={Boolean(exerciseFeedback)}
+                        onChange={(e) => setTypedAnswer(e.target.value)}
+                        placeholder="Nhập đáp án tiếng Đức..."
+                        aria-label="Nhập đáp án bài tập"
+                        data-testid="exercise-typing-input"
+                        className="w-full min-h-[46px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-4 text-base text-[var(--text-primary)]"
+                      />
+                      {!exerciseFeedback && (
+                        <Button
+                          type="button"
+                          onClick={() => handleCheckNonFlashcard(typedAnswer)}
+                          disabled={!typedAnswer.trim()}
+                          data-testid="exercise-check-btn"
+                        >
+                          Kiểm tra đáp án
+                        </Button>
+                      )}
+                    </div>
+                  )}
+
+                  {exerciseFeedback && (
+                    <div
+                      role="status"
+                      className={`rounded-xl border p-4 space-y-3 ${
+                        exerciseFeedback.correct
+                          ? 'border-[var(--brand-primary)]/40 bg-[var(--brand-primary-soft)] text-[var(--brand-primary-ink)]'
+                          : 'border-[var(--brand-error)]/40 bg-[var(--brand-error-soft)] text-[var(--brand-error)]'
+                      }`}
+                      data-testid="exercise-feedback"
+                    >
+                      <div className="flex items-center gap-2 font-bold text-sm">
+                        {exerciseFeedback.correct ? (
+                          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>
+                          {exerciseFeedback.correct
+                            ? 'Chính xác! Đáp án khớp chuẩn.'
+                            : `Chưa chính xác. Đáp án đúng: ${exerciseFeedback.expected}`}
+                        </span>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() =>
+                          void commitReviewAndAdvance(
+                            currentEx,
+                            exerciseFeedback.correct ? 'Good' : 'Again',
+                            typedAnswer,
+                          )
+                        }
+                        data-testid="exercise-next-btn"
+                      >
+                        {index + 1 >= sessionExercises.length ? 'Hoàn thành & Lưu FSRS' : 'Tiếp tục'}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="dq-card p-8 text-center text-sm text-[var(--text-secondary)]">
+              Chưa có mục từ đủ điều kiện cho chế độ này. Hãy thêm từ có mạo từ/số nhiều/động từ trong tab Bộ thẻ.
             </div>
           )}
-          {audioStatus && (
-            <p className="text-xs text-[var(--brand-secondary-ink)]" role="status">
-              {audioStatus}
-            </p>
-          )}
         </div>
-
-        {flipped ? (
-          <motion.div
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.16 }}
-            className="rounded-xl border border-[var(--brand-primary)]/30 bg-[var(--brand-primary-soft)]/55 p-4 sm:p-5 space-y-3"
-          >
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wide text-[var(--brand-primary-ink)]">
-                Nghĩa tiếng Việt
-              </div>
-              <div className="text-xl font-bold text-[var(--text-primary)] mt-0.5">{card.meaningVi}</div>
-              <div className="text-xs text-[var(--text-secondary)]">Tiếng Anh: {card.meaningEn}</div>
+      ) : (
+        /* Deck & Personal Vocabulary CRUD + CSV/JSON Import/Export */
+        <div className="space-y-5" data-testid="decks-manager">
+          {deckNotice && (
+            <div role="status" className="rounded-xl border border-[var(--brand-primary)]/40 bg-[var(--brand-primary-soft)] px-4 py-2.5 text-xs text-[var(--brand-primary-ink)]">
+              {deckNotice}
             </div>
+          )}
 
-            <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-1">
-              <div className="text-sm font-semibold text-[var(--text-primary)]" lang="de">
-                “{card.exampleDe}”
-              </div>
-              <div className="text-sm text-[var(--text-secondary)]">{card.exampleVi}</div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)] pt-1">
-              <span>{card.sourceLabel}</span>
-              <span>{card.reviewStatus}</span>
-            </div>
-          </motion.div>
-        ) : (
-          <div className="flex justify-center">
-            <Button size="lg" onClick={() => setFlipped(true)} className="w-full sm:w-auto min-w-[230px]">
-              <RotateCw className="h-4 w-4" aria-hidden="true" />
-              <span>Lật thẻ xem nghĩa</span>
-            </Button>
-          </div>
-        )}
-      </motion.div>
-
-      {/* Rating Bar */}
-      {flipped && (
-        <motion.div
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.15 }}
-          className="space-y-2"
-          aria-label="Đánh giá mức độ ghi nhớ"
-        >
-          <div className="text-xs font-semibold text-[var(--text-secondary)] text-center">
-            Bạn nhớ từ này ở mức nào? (Khoảng cách ôn tập minh họa Prototype)
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            {RATINGS.map((r) => (
-              <button
-                key={r.key}
-                type="button"
-                onClick={() => handleRate(r.key)}
-                className={`min-h-[56px] rounded-xl border bg-[var(--bg-surface)] px-3 py-2 text-center transition-colors cursor-pointer ${r.toneClass}`}
+          {/* Add Personal Word Form */}
+          <form onSubmit={(e) => void handleAddPersonalWord(e)} className="dq-card p-5 space-y-3" data-testid="add-word-form">
+            <h2 className="text-base font-bold text-[var(--text-primary)]">Thêm từ cá nhân mới vào bộ học</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <input
+                type="text"
+                required
+                value={newWordLemma}
+                onChange={(e) => setNewWordLemma(e.target.value)}
+                placeholder="Từ tiếng Đức (vd: Tisch)"
+                aria-label="Từ tiếng Đức mới"
+                className="min-h-[42px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)]"
+              />
+              <select
+                value={newWordPos}
+                onChange={(e) => setNewWordPos(e.target.value as 'noun' | 'verb' | 'adj')}
+                aria-label="Từ loại"
+                className="min-h-[42px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)]"
               >
-                <div className="text-sm font-bold">{r.label}</div>
-                <div className="text-[11px] opacity-85">{r.sub}</div>
-              </button>
-            ))}
+                <option value="noun">Danh từ (noun)</option>
+                <option value="verb">Động từ (verb)</option>
+                <option value="adj">Tính từ (adj)</option>
+              </select>
+              <select
+                value={newWordArticle}
+                disabled={newWordPos !== 'noun'}
+                onChange={(e) => setNewWordArticle(e.target.value as '' | 'der' | 'die' | 'das')}
+                aria-label="Mạo từ"
+                className="min-h-[42px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] disabled:opacity-50"
+              >
+                <option value="">(Không mạo từ)</option>
+                <option value="der">der</option>
+                <option value="die">die</option>
+                <option value="das">das</option>
+              </select>
+              <input
+                type="text"
+                disabled={newWordPos !== 'noun'}
+                value={newWordPlural}
+                onChange={(e) => setNewWordPlural(e.target.value)}
+                placeholder="Số nhiều (vd: Tische)"
+                aria-label="Số nhiều"
+                className="min-h-[42px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] disabled:opacity-50"
+              />
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="text"
+                required
+                value={newWordMeaning}
+                onChange={(e) => setNewWordMeaning(e.target.value)}
+                placeholder="Nghĩa tiếng Việt (vd: cái bàn)"
+                aria-label="Nghĩa tiếng Việt mới"
+                className="flex-1 min-h-[42px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)]"
+              />
+              <Button type="submit" size="sm" data-testid="add-word-submit">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Thêm từ</span>
+              </Button>
+            </div>
+          </form>
+
+          {/* Word List with Search, Favorite Filter & Export */}
+          <div className="dq-card p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={deckSearch}
+                  onChange={(e) => setDeckSearch(e.target.value)}
+                  placeholder="Lọc từ trong bộ học..."
+                  aria-label="Lọc từ trong bộ học"
+                  className="w-full min-h-[40px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] pl-9 pr-3 text-sm text-[var(--text-primary)]"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant={onlyFavorites ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setOnlyFavorites((v) => !v)}
+                >
+                  <Star className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Yêu thích</span>
+                </Button>
+                <Button type="button" variant="secondary" size="sm" onClick={handleExportCsv}>
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Xuất CSV</span>
+                </Button>
+              </div>
+            </div>
+
+            <div className="divide-y divide-[var(--border-subtle)]">
+              {filteredDeckWords.map((w) => {
+                const c = cardsMap[buildFsrsCardId(w.wordId, 'Meaning')];
+                return (
+                  <div key={w.wordId} className="py-2.5 flex items-center justify-between gap-2 text-sm">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <ArticlePill article={w.article ?? null} compact />
+                        <span className="font-bold text-[var(--text-primary)]" lang="de">{w.lemmaNfc}</span>
+                        {w.plural && <span className="text-xs text-[var(--text-muted)]">(Pl. {w.plural})</span>}
+                        <Badge tone="neutral">{w.pos}</Badge>
+                        {c && <Badge tone="mint">FSRS: {c.state} · {c.scheduledDays}d</Badge>}
+                      </div>
+                      <p className="text-xs text-[var(--text-secondary)]">{w.meaningVi}</p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleFavorite(w)}
+                        aria-label={`Đánh dấu yêu thích ${w.lemmaNfc}`}
+                        className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg hover:bg-[var(--bg-subtle)] cursor-pointer"
+                      >
+                        <Star className={`h-4 w-4 ${w.favorite ? 'fill-[var(--brand-reward)] text-[var(--brand-reward)]' : 'text-[var(--text-muted)]'}`} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteWord(w.wordId)}
+                        aria-label={`Xóa ${w.lemmaNfc}`}
+                        className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg hover:bg-[var(--brand-error-soft)] text-[var(--brand-error)] cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </motion.div>
+
+          {/* CSV / JSON Import with Preview & Dedup */}
+          <div className="dq-card p-5 space-y-3" data-testid="vocab-import-box">
+            <h2 className="text-base font-bold text-[var(--text-primary)]">Nhập từ vựng CSV / JSON (Xem trước &amp; Chống trùng)</h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Định dạng CSV: <code className="font-mono">lemma,article,plural,pos,level,meaningVi</code> hoặc mảng JSON.
+            </p>
+            <textarea
+              rows={3}
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+              placeholder={'Tisch,der,Tische,noun,A1,cái bàn\nStuhl,der,Stühle,noun,A1,cái ghế'}
+              aria-label="Dữ liệu CSV hoặc JSON cần nhập"
+              className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-3 text-xs font-mono text-[var(--text-primary)]"
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" size="sm" onClick={handlePreviewImport} data-testid="import-preview-btn">
+                <Upload className="h-4 w-4" aria-hidden="true" />
+                <span>Xem trước nhập</span>
+              </Button>
+              {importPreview && importPreview.validItems.length > 0 && (
+                <Button type="button" size="sm" onClick={() => void handleConfirmImport()} data-testid="import-confirm-btn">
+                  Xác nhận nhập ({importPreview.validItems.length} từ mới)
+                </Button>
+              )}
+            </div>
+            {importPreview && (
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 p-3 text-xs space-y-1" data-testid="import-preview-summary">
+                <p>Hợp lệ mới: <strong>{importPreview.validItems.length}</strong> · Trùng lặp bỏ qua: <strong>{importPreview.duplicateLemmas.length}</strong> · Lỗi: <strong>{importPreview.errors.length}</strong></p>
+                {importPreview.errors.map((err) => (
+                  <p key={err} className="text-[var(--brand-error)]">{err}</p>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

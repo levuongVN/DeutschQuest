@@ -32,9 +32,19 @@ Tài liệu chung cho QUALITY_GATES và ACCEPTANCE_CRITERIA.
 | `P04-03` Dictionary UI, Shared `QuickLookupDrawer` & Personal Overlay | **PASS** | [DictionaryPage.tsx](../frontend/src/features/dictionary/DictionaryPage.tsx), [QuickLookupDrawer.tsx](../frontend/src/components/dictionary/QuickLookupDrawer.tsx), [TranslationPage.tsx](../frontend/src/features/translation/TranslationPage.tsx): ghi đè cá nhân lưu vào `DeutschQuest_User_<uid>.customWords` + `outbox`, không sửa gói gốc, hiện attribution `CC BY-SA 4.0 / CC BY 2.0 FR`, TTS fallback IPA. |
 | `P04-04` Offline QA & Warm Search Latency Benchmark (`p95 < 200ms`) | **PASS** | Vitest `18/18 PASS`; Playwright `6/6 PASS` (`setOffline(true)`), **warm `p50=31.7ms`, `p95=69.8ms`, `max=72.2ms`** (`n=25`). [benchmark.json](../reports/ui-phase4/benchmark.json) · [SCREENSHOT_INDEX.md](../reports/ui-phase4/SCREENSHOT_INDEX.md). |
 
+## Gate 5 · Vocabulary, FSRS-5 Smart Review & Learning Core (Phase 5 · 18/12/2026) — DONE & VERIFIED
+
+| Tiêu chí Phase 5 (`P05-01`..`P05-05`) | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| `P05-01` Personal Decks CRUD, Dictionary sync & CSV/JSON Import Preview Dedup/Export | **PASS** | [offlineDb.ts](../frontend/src/lib/offlineDb.ts) (v3), [FlashcardPage.tsx](../frontend/src/features/flashcards/FlashcardPage.tsx), [exerciseGenerator.ts](../frontend/src/lib/exerciseGenerator.ts): CRUD bộ thẻ & từ cá nhân, kéo tự động từ `customWords`, CSV/JSON import preview khử trùng (`P5-E2E-01`: `Hợp lệ mới: 1 · Trùng lặp bỏ qua: 1 · Lỗi: 0`), xuất CSV. |
+| `P05-02` 7 chế độ luyện tập từ vựng & vô hiệu hóa trung thực khi thiếu dữ liệu | **PASS** | [FlashcardPage.tsx](../frontend/src/features/flashcards/FlashcardPage.tsx): `Flashcard`, `McqDeToVi`, `Article`, `Plural`, `Spelling`, `AuxiliaryHabenSein`, `PartizipII`; vô hiệu hóa chế độ 0 câu hợp lệ, bàn phím umlaut `ä ö ü ß`, `P5-E2E-04` xác minh chấm & ghi nhận kỹ năng `Article` riêng biệt. |
+| `P05-03` FSRS-5 Reference (`fsrs-5-ref-v1`) tách 7 kỹ năng & Canonical Replay UTC | **PASS** | [FsrsScheduler.cs](../backend/DeutschQuest.Domain/Learning/FsrsScheduler.cs) ↔ [fsrsClient.ts](../frontend/src/lib/fsrsClient.ts): golden vectors đối xứng 100%, `ReplayCanonical` bất biến thứ tự & an toàn DST (`LearningAndFsrsTests.cs` + `VocabularyAndFsrs.test.tsx`). |
+| `P05-04` Deterministic `ExerciseGenerator` (`exgen-v1.0.0`, 0 AI) | **PASS** | [ExerciseGenerator.cs](../backend/DeutschQuest.Domain/Learning/ExerciseGenerator.cs) ↔ [exerciseGenerator.ts](../frontend/src/lib/exerciseGenerator.ts): từ chối `Imported`/`Draft`, không bịa hình thái thiếu, loại đồng nghĩa/biến thể khỏi distractor MCQ, seed xác định. |
+| `P05-05` Idempotent Learning Event Contract, API `/api/v1/learning/*` & Dashboard/Result bền vững | **PASS** | [LearningApplicationService.cs](../backend/DeutschQuest.Application/Services/LearningApplicationService.cs), [LessonResultPage.tsx](../frontend/src/features/result/LessonResultPage.tsx), [DashboardPage.tsx](../frontend/src/features/dashboard/DashboardPage.tsx): backend `15/15 PASS`, Vitest `21/21 PASS`, Playwright `4/4 PASS` (`P5-E2E-02` giữ `/result` qua reload, `P5-E2E-03` Dashboard đọc thật `56 XP (1 phiên)`, `4/9 từ` & nhãn `Chưa đủ chứng cứ` khi `< 3` lượt). |
+
 ## Tổng hợp 4 Readiness Gates toàn dự án
 1. **Tool / Pipeline-ready (Gate 1):** **PASS** (Alpha Package-ready; full corpus expansion tách riêng).
 2. **UI-approved (Gate 2 · `P02-04`):** **PASS — OWNER-APPROVED (18/12/2026)**.
-3. **Full-stack Emulator-ready (Gate 3 · Phase 3):** **DONE & VERIFIED (Emulator-ready — sẵn sàng chuyển sang Phase 4 Dictionary Integration)**.
+3. **Full-stack Emulator-ready & Offline Core (Gates 3–5):** **DONE & VERIFIED (Auth/Sync + Offline Dictionary + Vocabulary/FSRS-5 Core)**.
 4. **Content-ready (Phase 8.5):** **BLOCKED** (`0/300` A1 reviewed; 10 mục alpha vẫn là `Draft`).
-5. **Live Integration / Production-ready (Firebase Hosted + Gemini Live + Phase 9):** **BLOCKED** (chưa có Firebase Hosted project/UID thật, chưa xác minh quota Gemini free và chưa có phê duyệt deploy; chi phí thực tế `0 VND`).
+5. **Live Integration / Production-ready (Firebase Hosted + Gemini Live + Phase 9):** **BLOCKED** (chưa có Firebase Hosted project/UID thật, chưa xác minh quota Gemini free và chưa có phê duyệt deploy; chi phí thực tế `0 VND`; chủ dự án ưu tiên chạy local / Tailscale).

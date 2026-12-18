@@ -1,15 +1,41 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Clock, RotateCcw, Sparkles, Target } from 'lucide-react';
 import { FritzMascot } from '@/assets/mascot/FritzMascot';
 import { Badge, Button, ProgressBar } from '@/components/ui/Primitives';
-import { usePrototype } from '@/context/PrototypeContext';
+import { usePrototype, type SessionSummary } from '@/context/PrototypeContext';
+import { useAuthSyncStore } from '@/store/useAuthSyncStore';
+import { getUserOfflineDb } from '@/lib/offlineDb';
 
 export const LessonResultPage: React.FC = () => {
   const { lastSession } = usePrototype();
+  const { profile } = useAuthSyncStore();
+  const [persistedSession, setPersistedSession] = useState<SessionSummary | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const uid = profile?.uid ?? 'guest-local';
+    void getUserOfflineDb(uid)
+      .studySessions.orderBy('completedAtUtc')
+      .reverse()
+      .first()
+      .then((latest) => {
+        if (active && latest) setPersistedSession(latest);
+      });
+    return () => {
+      active = false;
+    };
+  }, [profile?.uid]);
+
+  // Prefer live in-memory navigation summary if user just finished a session, otherwise restore persisted Dexie session on reload!
+  const effectiveSession =
+    lastSession.sourceLabel !== 'Phiên mẫu A1 · Tự giới thiệu'
+      ? lastSession
+      : (persistedSession ?? lastSession);
+
   const accuracy =
-    lastSession.totalItems > 0
-      ? Math.round((lastSession.correctCount / lastSession.totalItems) * 100)
+    effectiveSession.totalItems > 0
+      ? Math.round((effectiveSession.correctCount / effectiveSession.totalItems) * 100)
       : 0;
   const pose = accuracy >= 70 ? 'celebration' : 'encouragement';
 
@@ -19,8 +45,8 @@ export const LessonResultPage: React.FC = () => {
       <section className="dq-card journal-grid-bg p-6 sm:p-8 text-center flex flex-col items-center gap-4">
         <FritzMascot pose={pose} size={104} />
         <div className="flex flex-wrap justify-center gap-2">
-          <Badge tone="mint">{lastSession.sourceLabel}</Badge>
-          <Badge tone="reward">+{lastSession.xpEarned} XP</Badge>
+          <Badge tone="mint">{effectiveSession.sourceLabel}</Badge>
+          <Badge tone="reward">+{effectiveSession.xpEarned} XP</Badge>
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)] max-w-xl">
@@ -33,9 +59,9 @@ export const LessonResultPage: React.FC = () => {
           <div className="flex justify-between text-xs font-semibold text-[var(--text-secondary)]">
             <span>Kết quả phiên học</span>
             <span className="text-[var(--text-primary)]" data-testid="result-breakdown">
-              Đúng {lastSession.correctCount}/{lastSession.totalItems}
-              {lastSession.needsReviewCount > 0 ? ` · Cần xem lại ${lastSession.needsReviewCount}` : ''}
-              {lastSession.incorrectCount > 0 ? ` · Cần ôn lại ${lastSession.incorrectCount}` : ''}
+              Đúng {effectiveSession.correctCount}/{effectiveSession.totalItems}
+              {effectiveSession.needsReviewCount > 0 ? ` · Cần xem lại ${effectiveSession.needsReviewCount}` : ''}
+              {effectiveSession.incorrectCount > 0 ? ` · Cần ôn lại ${effectiveSession.incorrectCount}` : ''}
             </span>
           </div>
           <ProgressBar value={accuracy} label="Độ chính xác bài học" />
@@ -60,7 +86,7 @@ export const LessonResultPage: React.FC = () => {
           </div>
           <div>
             <div className="text-xs text-[var(--text-secondary)]">XP nhận</div>
-            <div className="text-lg font-bold text-[var(--text-primary)]">+{lastSession.xpEarned}</div>
+            <div className="text-lg font-bold text-[var(--text-primary)]">+{effectiveSession.xpEarned}</div>
           </div>
         </div>
 
@@ -70,7 +96,7 @@ export const LessonResultPage: React.FC = () => {
           </div>
           <div>
             <div className="text-xs text-[var(--text-secondary)]">Thời gian</div>
-            <div className="text-lg font-bold text-[var(--text-primary)]">{lastSession.durationMinutes} phút</div>
+            <div className="text-lg font-bold text-[var(--text-primary)]">{effectiveSession.durationMinutes} phút</div>
           </div>
         </div>
       </section>
@@ -78,17 +104,17 @@ export const LessonResultPage: React.FC = () => {
       {/* Mistakes & Next Review List */}
       <section className="dq-card p-5 sm:p-6 space-y-4">
         <h2 className="text-lg font-bold text-[var(--text-primary)]" data-testid="result-mistakes-heading">
-          Mục cần ôn lại ({lastSession.mistakes.length})
+          Mục cần ôn lại ({effectiveSession.mistakes.length})
         </h2>
 
-        {lastSession.mistakes.length === 0 ? (
+        {effectiveSession.mistakes.length === 0 ? (
           <div className="flex items-center gap-3 rounded-xl bg-[var(--brand-primary-soft)]/60 p-4 text-sm text-[var(--brand-primary-ink)]">
             <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>Bạn đã trả lời chắc chắn toàn bộ mục trong phiên này!</span>
           </div>
         ) : (
           <div className="space-y-3" data-testid="result-mistakes-list">
-            {lastSession.mistakes.map((m) => (
+            {effectiveSession.mistakes.map((m) => (
               <div
                 key={m.id}
                 className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 space-y-1.5 text-sm"
@@ -116,7 +142,7 @@ export const LessonResultPage: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
           <div className="flex flex-wrap gap-2.5">
             <Button asChild variant="secondary">
-              <Link to={lastSession.retryRoute}>
+              <Link to={effectiveSession.retryRoute}>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 <span>Luyện lại phần vừa học</span>
               </Link>

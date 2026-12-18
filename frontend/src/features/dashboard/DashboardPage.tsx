@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
@@ -14,19 +14,119 @@ import {
 import { FritzMascot } from '@/assets/mascot/FritzMascot';
 import { Badge, Button, ProgressBar } from '@/components/ui/Primitives';
 import { usePrototype } from '@/context/PrototypeContext';
+import { useAuthSyncStore } from '@/store/useAuthSyncStore';
+import { ensureStarterPersonalDeck, getUserOfflineDb, type LearningSkill } from '@/lib/offlineDb';
+import { buildFsrsCardId } from '@/lib/fsrsClient';
 
-const SKILL_MASTERY = [
-  { name: 'Từ vựng A1', pct: 68, detail: '14 lượt ôn · Ổn định' },
-  { name: 'Mạo từ (der/die/das)', pct: 44, detail: '9 lượt ôn · Nên củng cố' },
-  { name: 'Chia động từ Präsens', pct: 76, detail: '12 lượt ôn · Khá chắc' },
-  { name: 'Dịch câu VI → DE', pct: 52, detail: '6 lượt luyện · Đang lên' },
+interface SkillEvidenceRow {
+  skill: LearningSkill;
+  name: string;
+  samples: number;
+  pct: number | null;
+  detail: string;
+}
+
+const TRACKED_SKILLS: { skill: LearningSkill; label: string }[] = [
+  { skill: 'Meaning', label: 'Từ vựng (Meaning)' },
+  { skill: 'Article', label: 'Mạo từ (der/die/das)' },
+  { skill: 'Plural', label: 'Số nhiều (Plural)' },
+  { skill: 'Spelling', label: 'Chính tả (Spelling)' },
+  { skill: 'Conjugation', label: 'Chia động từ & Perfekt' },
 ];
 
 export const DashboardPage: React.FC = () => {
-  const { quests, toggleQuest, savedWordIds } = usePrototype();
+  const { quests, toggleQuest } = usePrototype();
+  const { profile, settings } = useAuthSyncStore();
+  const effectiveUid = profile?.uid ?? 'guest-local';
+  const dailyTargetMinutes = settings?.dailyTargetMinutes ?? 20;
+
+  const [realStats, setRealStats] = useState<{
+    vocabCount: number;
+    dueCount: number;
+    todayMinutes: number;
+    totalXp: number;
+    sessionsCount: number;
+    skills: SkillEvidenceRow[];
+  }>({
+    vocabCount: 8,
+    dueCount: 8,
+    todayMinutes: 0,
+    totalXp: 0,
+    sessionsCount: 0,
+    skills: TRACKED_SKILLS.map((s) => ({
+      skill: s.skill,
+      name: s.label,
+      samples: 0,
+      pct: null,
+      detail: 'Chưa đủ chứng cứ (0/3 lượt)',
+    })),
+  });
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const { vocabItems } = await ensureStarterPersonalDeck(effectiveUid);
+      const db = getUserOfflineDb(effectiveUid);
+      const [cards, events, sessions] = await Promise.all([
+        db.reviewCards.toArray(),
+        db.learningEvents.toArray(),
+        db.studySessions.toArray(),
+      ]);
+      if (!active) return;
+
+      const nowIso = new Date().toISOString();
+      const cardById = new Map(cards.map((c) => [c.cardId, c]));
+      const due = vocabItems.filter((w) => {
+        const c = cardById.get(buildFsrsCardId(w.wordId, 'Meaning'));
+        return !c || c.dueAtUtc <= nowIso;
+      }).length;
+
+      const todayPrefix = nowIso.slice(0, 10);
+      const todayMinutes = sessions
+        .filter((s) => s.completedAtUtc.startsWith(todayPrefix))
+        .reduce((sum, s) => sum + s.durationMinutes, 0);
+      const totalXp = sessions.reduce((sum, s) => sum + s.xpEarned, 0);
+
+      const skills: SkillEvidenceRow[] = TRACKED_SKILLS.map(({ skill, label }) => {
+        const skEvents = events.filter((e) => e.skill === skill);
+        const n = skEvents.length;
+        if (n < 3) {
+          return {
+            skill,
+            name: label,
+            samples: n,
+            pct: null,
+            detail: `Chưa đủ chứng cứ (${n}/3 lượt — không suy diễn thành thạo sớm)`,
+          };
+        }
+        const ok = skEvents.filter((e) => e.outcome === 'correct').length;
+        const pct = Math.round((ok / n) * 100);
+        return {
+          skill,
+          name: label,
+          samples: n,
+          pct,
+          detail: `${n} lượt thật · ${pct >= 80 ? 'Ổn định' : pct >= 55 ? 'Đang tiến bộ' : 'Cần củng cố'}`,
+        };
+      });
+
+      setRealStats({
+        vocabCount: vocabItems.length,
+        dueCount: due,
+        todayMinutes,
+        totalXp,
+        sessionsCount: sessions.length,
+        skills,
+      });
+    })();
+    return () => {
+      active = false;
+    };
+  }, [effectiveUid]);
+
   const completedCount = quests.filter((q) => q.completed).length;
-  const earnedTodayXp = quests.reduce((sum, q) => sum + (q.completed ? q.xp : 0), 0);
-  const weeklyXp = 120 + earnedTodayXp;
+  const earnedTodayXp = quests.reduce((sum, q) => sum + (q.completed ? q.xp : 0), 0) + realStats.totalXp;
+  const targetPct = Math.min(100, Math.round((realStats.todayMinutes / Math.max(1, dailyTargetMinutes)) * 100));
 
   return (
     <div className="space-y-6">
@@ -71,8 +171,10 @@ export const DashboardPage: React.FC = () => {
               <Flame className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <div className="text-xs text-[var(--text-secondary)]">Nhịp học đều đặn</div>
-              <div className="text-base font-bold text-[var(--text-primary)]">6 ngày liên tiếp</div>
+              <div className="text-xs text-[var(--text-secondary)]">Thẻ FSRS đến hạn</div>
+              <div className="text-base font-bold text-[var(--text-primary)]" data-testid="dashboard-due-count">
+                {realStats.dueCount}/{realStats.vocabCount} từ
+              </div>
             </div>
           </div>
 
@@ -81,8 +183,10 @@ export const DashboardPage: React.FC = () => {
               <Sparkles className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <div className="text-xs text-[var(--text-secondary)]">Điểm kinh nghiệm tuần</div>
-              <div className="text-base font-bold text-[var(--text-primary)]">{weeklyXp} XP</div>
+              <div className="text-xs text-[var(--text-secondary)]">XP thực tế đã ghi nhận</div>
+              <div className="text-base font-bold text-[var(--text-primary)]" data-testid="dashboard-real-xp">
+                {earnedTodayXp} XP ({realStats.sessionsCount} phiên)
+              </div>
             </div>
           </div>
 
@@ -93,10 +197,12 @@ export const DashboardPage: React.FC = () => {
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
                 <span>Mục tiêu hôm nay</span>
-                <span className="font-bold text-[var(--text-primary)]">15/20 phút</span>
+                <span className="font-bold text-[var(--text-primary)]">
+                  {realStats.todayMinutes}/{dailyTargetMinutes} phút
+                </span>
               </div>
               <div className="mt-1.5">
-                <ProgressBar value={75} label="Mục tiêu 20 phút mỗi ngày" />
+                <ProgressBar value={targetPct} label={`Mục tiêu ${dailyTargetMinutes} phút mỗi ngày`} />
               </div>
             </div>
           </div>
@@ -112,7 +218,7 @@ export const DashboardPage: React.FC = () => {
               <div>
                 <h2 className="text-lg font-bold text-[var(--text-primary)]">Nhiệm vụ hôm nay</h2>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Hoàn thành {completedCount}/{quests.length} mục · Sổ từ cá nhân đang có {savedWordIds.length} từ
+                  Hoàn thành {completedCount}/{quests.length} mục · Sổ từ cá nhân đang có {realStats.vocabCount} từ
                 </p>
               </div>
               <Badge tone="reward">+{earnedTodayXp} XP</Badge>
@@ -195,13 +301,15 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             <div className="space-y-4">
-              {SKILL_MASTERY.map((skill) => (
-                <div key={skill.name} className="space-y-1.5">
+              {realStats.skills.map((skill) => (
+                <div key={skill.skill} className="space-y-1.5">
                   <div className="flex items-center justify-between text-sm">
                     <span className="font-semibold text-[var(--text-primary)]">{skill.name}</span>
-                    <span className="font-bold text-[var(--text-primary)]">{skill.pct}%</span>
+                    <span className="font-bold text-[var(--text-primary)]">
+                      {skill.pct === null ? '—' : `${skill.pct}%`}
+                    </span>
                   </div>
-                  <ProgressBar value={skill.pct} label={`Thành thạo ${skill.name}`} />
+                  <ProgressBar value={skill.pct ?? 0} label={`Thành thạo ${skill.name}`} />
                   <div className="text-xs text-[var(--text-secondary)]">{skill.detail}</div>
                 </div>
               ))}

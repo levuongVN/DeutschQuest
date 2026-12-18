@@ -168,6 +168,118 @@ export interface CustomWordRecord {
   updatedAtUtc: string;
 }
 
+export type LearningSkill =
+  | 'Meaning'
+  | 'Spelling'
+  | 'Article'
+  | 'Plural'
+  | 'Conjugation'
+  | 'Listening'
+  | 'Sentence';
+
+export type FsrsRating = 'Again' | 'Hard' | 'Good' | 'Easy';
+export type FsrsState = 'New' | 'Learning' | 'Review' | 'Relearning';
+export type ExerciseMode =
+  | 'Flashcard'
+  | 'McqDeToVi'
+  | 'McqViToDe'
+  | 'Article'
+  | 'Plural'
+  | 'Spelling'
+  | 'ConjugationPraesens'
+  | 'AuxiliaryHabenSein'
+  | 'PartizipII'
+  | 'Cloze'
+  | 'Sentence';
+
+export interface DeckRecord {
+  deckId: string;
+  name: string;
+  descriptionVi: string;
+  level: string;
+  updatedAtUtc: string;
+}
+
+export interface StudyVocabRecord {
+  wordId: string;
+  deckId: string;
+  lemmaNfc: string;
+  article?: 'der' | 'die' | 'das' | 'Pl.' | null;
+  plural?: string | null;
+  pos: 'noun' | 'verb' | 'adj' | 'phrase' | string;
+  level: string;
+  meaningVi: string;
+  acceptedVariants?: string[];
+  synonyms?: string[];
+  exampleDe?: string;
+  exampleVi?: string;
+  conjugationPraesens?: Record<string, string>;
+  partizipII?: string | null;
+  auxiliary?: 'haben' | 'sein' | null;
+  notesVi?: string;
+  favorite: boolean;
+  reviewProvenance: 'Personal' | 'Reviewed' | 'Imported' | 'Draft';
+  contentVersion: string;
+  updatedAtUtc: string;
+}
+
+export interface FsrsCardRecord {
+  cardId: string; // `${wordId}::${skill.toLowerCase()}`
+  wordId: string;
+  skill: LearningSkill;
+  state: FsrsState;
+  stability: number;
+  difficulty: number;
+  reps: number;
+  lapses: number;
+  elapsedDays: number;
+  scheduledDays: number;
+  dueAtUtc: string;
+  lastReviewAtUtc: string | null;
+  algorithmVersion: string;
+  revision: number;
+}
+
+export interface LearningEventRecord {
+  eventId: string;
+  deviceId: string;
+  wordId: string;
+  skill: LearningSkill;
+  mode: ExerciseMode;
+  rating: FsrsRating;
+  outcome: 'correct' | 'incorrect' | 'needs_review';
+  hintsUsed: number;
+  occurredAtUtc: string;
+  contentVersion: string;
+  generationVersion: string;
+  reliability: 'confirmed' | 'self_assessed';
+  userAnswer?: string;
+  expectedAnswer?: string;
+  synced: boolean;
+}
+
+export interface StudySessionRecord {
+  sessionId: string;
+  sourceLabel: string;
+  retryRoute: '/flashcards' | '/translation' | '/grammar';
+  mode: string;
+  totalItems: number;
+  correctCount: number;
+  needsReviewCount: number;
+  incorrectCount: number;
+  xpEarned: number;
+  durationMinutes: number;
+  mistakes: {
+    id: string;
+    prompt: string;
+    userAnswer: string;
+    expected: string;
+    status: 'incorrect' | 'needs_review';
+    noteVi: string;
+  }[];
+  completedAtUtc: string;
+}
+
 export interface OutboxRecord extends SyncOperationDto {
   attempts: number;
   lastError?: string | null;
@@ -258,6 +370,11 @@ export class UserOfflineDatabase extends Dexie {
   conflicts!: Table<ConflictRecord, string>;
   backupStaging!: Table<BackupStagingRecord, string>;
   customWords!: Table<CustomWordRecord, string>;
+  decks!: Table<DeckRecord, string>;
+  vocabItems!: Table<StudyVocabRecord, string>;
+  reviewCards!: Table<FsrsCardRecord, string>;
+  learningEvents!: Table<LearningEventRecord, string>;
+  studySessions!: Table<StudySessionRecord, string>;
 
   constructor(uid: string) {
     if (!uid || uid.includes('/')) {
@@ -280,6 +397,20 @@ export class UserOfflineDatabase extends Dexie {
       conflicts: 'conflictId, operationId, entityId',
       backupStaging: 'id',
       customWords: 'wordId, linkedLexemeId, lemmaNfc, searchCasefold, savedToDeck, updatedAtUtc',
+    });
+    this.version(3).stores({
+      settings: 'entityId',
+      outbox: 'operationId, queuedAtUtc, entityType, entityId',
+      syncMeta: 'key',
+      deviceMeta: 'key',
+      conflicts: 'conflictId, operationId, entityId',
+      backupStaging: 'id',
+      customWords: 'wordId, linkedLexemeId, lemmaNfc, searchCasefold, savedToDeck, updatedAtUtc',
+      decks: 'deckId, name, updatedAtUtc',
+      vocabItems: 'wordId, deckId, lemmaNfc, pos, level, favorite, reviewProvenance, updatedAtUtc',
+      reviewCards: 'cardId, wordId, skill, dueAtUtc, state',
+      learningEvents: 'eventId, wordId, skill, occurredAtUtc, synced',
+      studySessions: 'sessionId, completedAtUtc, mode',
     });
   }
 }
@@ -434,4 +565,260 @@ export async function saveCustomWordOfflineAtomic(
   });
 
   return { saved, operation };
+}
+
+const STARTER_PERSONAL_DECK_ID = 'deck-personal-a1-starter';
+
+export async function ensureStarterPersonalDeck(uid: string): Promise<{
+  decks: DeckRecord[];
+  vocabItems: StudyVocabRecord[];
+}> {
+  const db = getUserOfflineDb(uid);
+  const now = new Date().toISOString();
+
+  if ((await db.decks.count()) === 0) {
+    const starterDeck: DeckRecord = {
+      deckId: STARTER_PERSONAL_DECK_ID,
+      name: 'Bộ tự học A1 · Khởi đầu (Personal)',
+      descriptionVi: 'Bộ từ tự học cá nhân khởi tạo sẵn để luyện Flashcards, Mạo từ, Số nhiều, Chia động từ và FSRS offline.',
+      level: 'A1',
+      updatedAtUtc: now,
+    };
+
+    const starterWords: StudyVocabRecord[] = [
+      {
+        wordId: 'p-w-name',
+        deckId: STARTER_PERSONAL_DECK_ID,
+        lemmaNfc: 'Name',
+        article: 'der',
+        plural: 'Namen',
+        pos: 'noun',
+        level: 'A1',
+        meaningVi: 'tên, họ tên',
+        exampleDe: 'Mein Name ist Minh.',
+        exampleVi: 'Tên tôi là Minh.',
+        favorite: true,
+        reviewProvenance: 'Personal',
+        contentVersion: 'personal-v1',
+        updatedAtUtc: now,
+      },
+      {
+        wordId: 'p-w-heissen',
+        deckId: STARTER_PERSONAL_DECK_ID,
+        lemmaNfc: 'heißen',
+        article: null,
+        plural: null,
+        pos: 'verb',
+        level: 'A1',
+        meaningVi: 'tên là, được gọi là',
+        conjugationPraesens: { ich: 'heiße', du: 'heißt', 'er/sie/es': 'heißt', wir: 'heißen' },
+        partizipII: 'geheißen',
+        auxiliary: 'haben',
+        exampleDe: 'Ich heiße Minh.',
+        exampleVi: 'Tôi tên là Minh.',
+        favorite: false,
+        reviewProvenance: 'Personal',
+        contentVersion: 'personal-v1',
+        updatedAtUtc: now,
+      },
+      {
+        wordId: 'p-w-wohnen',
+        deckId: STARTER_PERSONAL_DECK_ID,
+        lemmaNfc: 'wohnen',
+        article: null,
+        plural: null,
+        pos: 'verb',
+        level: 'A1',
+        meaningVi: 'sống, cư trú',
+        conjugationPraesens: { ich: 'wohne', du: 'wohnst', 'er/sie/es': 'wohnt', wir: 'wohnen' },
+        partizipII: 'gewohnt',
+        auxiliary: 'haben',
+        exampleDe: 'Ich wohne in München.',
+        exampleVi: 'Tôi sống ở München.',
+        favorite: false,
+        reviewProvenance: 'Personal',
+        contentVersion: 'personal-v1',
+        updatedAtUtc: now,
+      },
+      {
+        wordId: 'p-w-sprechen',
+        deckId: STARTER_PERSONAL_DECK_ID,
+        lemmaNfc: 'sprechen',
+        article: null,
+        plural: null,
+        pos: 'verb',
+        level: 'A1',
+        meaningVi: 'nói, trò chuyện',
+        conjugationPraesens: { ich: 'spreche', du: 'sprichst', 'er/sie/es': 'spricht', wir: 'sprechen' },
+        partizipII: 'gesprochen',
+        auxiliary: 'haben',
+        exampleDe: 'Sprichst du schon ein bisschen Deutsch?',
+        exampleVi: 'Bạn đã nói được một chút tiếng Đức chưa?',
+        favorite: false,
+        reviewProvenance: 'Personal',
+        contentVersion: 'personal-v1',
+        updatedAtUtc: now,
+      },
+      {
+        wordId: 'p-w-ausbildung',
+        deckId: STARTER_PERSONAL_DECK_ID,
+        lemmaNfc: 'Ausbildung',
+        article: 'die',
+        plural: 'Ausbildungen',
+        pos: 'noun',
+        level: 'A1',
+        meaningVi: 'đào tạo nghề (Ausbildung)',
+        exampleDe: 'Ich mache eine Ausbildung in Deutschland.',
+        exampleVi: 'Tôi học nghề tại Đức.',
+        favorite: true,
+        reviewProvenance: 'Personal',
+        contentVersion: 'personal-v1',
+        updatedAtUtc: now,
+      },
+      {
+        wordId: 'p-w-apfel',
+        deckId: STARTER_PERSONAL_DECK_ID,
+        lemmaNfc: 'Apfel',
+        article: 'der',
+        plural: 'Äpfel',
+        pos: 'noun',
+        level: 'A1',
+        meaningVi: 'quả táo',
+        synonyms: ['trái táo'],
+        exampleDe: 'Ich esse jeden Morgen einen Apfel.',
+        exampleVi: 'Mỗi sáng tôi ăn một quả táo.',
+        favorite: true,
+        reviewProvenance: 'Personal',
+        contentVersion: 'personal-v1',
+        updatedAtUtc: now,
+      },
+      {
+        wordId: 'p-w-buch',
+        deckId: STARTER_PERSONAL_DECK_ID,
+        lemmaNfc: 'Buch',
+        article: 'das',
+        plural: 'Bücher',
+        pos: 'noun',
+        level: 'A1',
+        meaningVi: 'quyển sách',
+        exampleDe: 'Das Buch ist sehr interessant.',
+        exampleVi: 'Quyển sách này rất thú vị.',
+        favorite: false,
+        reviewProvenance: 'Personal',
+        contentVersion: 'personal-v1',
+        updatedAtUtc: now,
+      },
+      {
+        wordId: 'p-w-gehen',
+        deckId: STARTER_PERSONAL_DECK_ID,
+        lemmaNfc: 'gehen',
+        article: null,
+        plural: null,
+        pos: 'verb',
+        level: 'A1',
+        meaningVi: 'đi, đi bộ',
+        conjugationPraesens: { ich: 'gehe', du: 'gehst', 'er/sie/es': 'geht', wir: 'gehen' },
+        partizipII: 'gegangen',
+        auxiliary: 'sein',
+        exampleDe: 'Wir gehen heute zur Berufsschule.',
+        exampleVi: 'Hôm nay chúng tôi đi tới trường nghề.',
+        favorite: true,
+        reviewProvenance: 'Personal',
+        contentVersion: 'personal-v1',
+        updatedAtUtc: now,
+      },
+    ];
+
+    await db.transaction('rw', db.decks, db.vocabItems, async () => {
+      await db.decks.put(starterDeck);
+      await db.vocabItems.bulkPut(starterWords);
+    });
+  }
+
+  // Pull any words saved from Phase 4 Dictionary into the user's personal deck without duplicating
+  const savedCustom = (await db.customWords.toArray()).filter((c) => c.savedToDeck);
+  if (savedCustom.length > 0) {
+    const existingIds = new Set((await db.vocabItems.toArray()).map((v) => v.wordId));
+    const toInsert: StudyVocabRecord[] = [];
+    for (const cw of savedCustom) {
+      if (!existingIds.has(cw.wordId)) {
+        toInsert.push({
+          wordId: cw.wordId,
+          deckId: STARTER_PERSONAL_DECK_ID,
+          lemmaNfc: cw.lemmaNfc,
+          article: cw.article ?? null,
+          plural: null,
+          pos: cw.pos || 'noun',
+          level: 'A1',
+          meaningVi: cw.meaningVi,
+          notesVi: cw.notesVi,
+          exampleDe: cw.exampleDe,
+          favorite: false,
+          reviewProvenance: 'Personal',
+          contentVersion: 'personal-v1',
+          updatedAtUtc: cw.updatedAtUtc,
+        });
+      }
+    }
+    if (toInsert.length > 0) {
+      await db.vocabItems.bulkPut(toInsert);
+    }
+  }
+
+  return {
+    decks: await db.decks.toArray(),
+    vocabItems: await db.vocabItems.toArray(),
+  };
+}
+
+/**
+ * Atomic offline-first learning event + FSRS card commit (UID-scoped).
+ * Persists immutable LearningEvent, updates tentative FsrsCardRecord, and queues outbox op when signed in.
+ */
+export async function recordLearningEventOfflineAtomic(
+  uid: string,
+  event: LearningEventRecord,
+  nextCard: FsrsCardRecord,
+  options?: { queueSync?: boolean },
+): Promise<void> {
+  const db = getUserOfflineDb(uid);
+  const existingEv = await db.learningEvents.get(event.eventId);
+  if (existingEv) return; // Idempotent guard on client
+
+  if (options?.queueSync === false) {
+    await db.transaction('rw', db.learningEvents, db.reviewCards, async () => {
+      await db.learningEvents.put(event);
+      await db.reviewCards.put(nextCard);
+    });
+    return;
+  }
+
+  const deviceId = await getOrCreateDeviceId(uid);
+  const meta = await getSyncMeta(uid);
+  const op: OutboxRecord = {
+    operationId: `le-${event.eventId}`,
+    deviceId,
+    entityType: 'learningEvent',
+    entityId: event.eventId,
+    operationType: 'Upsert',
+    baseRevision: 0,
+    schemaVersion: 1,
+    epoch: meta.epoch,
+    payload: event,
+    clientTimestampUtc: event.occurredAtUtc,
+    attempts: 0,
+    lastError: null,
+    queuedAtUtc: event.occurredAtUtc,
+  };
+
+  await db.transaction('rw', db.learningEvents, db.reviewCards, db.outbox, async () => {
+    await db.learningEvents.put(event);
+    await db.reviewCards.put(nextCard);
+    await db.outbox.put(op);
+  });
+}
+
+export async function saveStudySessionOffline(uid: string, session: StudySessionRecord): Promise<void> {
+  const db = getUserOfflineDb(uid);
+  await db.studySessions.put(session);
 }

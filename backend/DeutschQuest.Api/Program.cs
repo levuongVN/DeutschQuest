@@ -83,6 +83,7 @@ builder.Services.AddScoped<ProfileSettingsService>();
 builder.Services.AddScoped<SyncApplicationService>();
 builder.Services.AddScoped<BackupRestoreService>();
 builder.Services.AddScoped<RetentionPolicyService>();
+builder.Services.AddScoped<LearningApplicationService>();
 
 var app = builder.Build();
 
@@ -225,6 +226,34 @@ api.MapGet("/retention/status", async (HttpContext ctx, RetentionPolicyService s
 {
     var principal = ctx.GetVerifiedPrincipal();
     return Results.Ok(await svc.GetStatusAsync(principal, ct));
+});
+
+// 5. Phase 5 — Learning Events (Idempotent FSRS Canonical Replay), Review Cards & Deterministic ExerciseGenerator
+api.MapPost("/learning/events", async (
+    HttpContext ctx,
+    RecordLearningEventRequest request,
+    IValidator<RecordLearningEventRequest> validator,
+    LearningApplicationService svc,
+    CancellationToken ct) =>
+{
+    await validator.ValidateAndThrowAsync(request, ct);
+    var principal = ctx.GetVerifiedPrincipal();
+    return Results.Ok(await svc.RecordEventAsync(principal, request, ct));
+});
+
+api.MapGet("/learning/cards", async (HttpContext ctx, LearningApplicationService svc, CancellationToken ct) =>
+{
+    var principal = ctx.GetVerifiedPrincipal();
+    return Results.Ok(await svc.ListCardsAsync(principal.Uid, ct));
+});
+
+api.MapPost("/learning/exercises/generate", (
+    HttpContext ctx,
+    GenerateExercisesRequest request,
+    LearningApplicationService svc) =>
+{
+    _ = ctx.GetVerifiedPrincipal();
+    return Results.Ok(svc.GenerateExercises(request));
 });
 
 app.Run();

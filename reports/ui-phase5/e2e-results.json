@@ -1,0 +1,48 @@
+{
+  "ranAtUtc": "2026-12-18T13:17:39.633Z",
+  "results": [
+    {
+      "name": "P5-E2E-01 Deck CSV import preview deduplicates Apfel & imports Tisch into IndexedDB",
+      "passed": true,
+      "details": "Hợp lệ mới: 1 · Trùng lặp bỏ qua: 1 · Lỗi: 0"
+    },
+    {
+      "name": "P5-E2E-02 Offline FSRS Flashcard session persists to Dexie & survives /result reload",
+      "passed": true,
+      "details": "before=\"Đúng 3/5 · Cần xem lại 1 · Cần ôn lại 1\", after=\"Đúng 3/5 · Cần xem lại 1 · Cần ôn lại 1\""
+    },
+    {
+      "name": "P5-E2E-03 Dashboard reads real persisted FSRS due cards, session XP & skill evidence from Dexie",
+      "passed": true,
+      "details": "xp=\"56 XP (1 phiên)\", due=\"4/9 từ\""
+    },
+    {
+      "name": "P5-E2E-04 Article exercise mode grades & records separate Article skill event",
+      "passed": true,
+      "details": "Verified exercise-feedback & advance"
+    }
+  ],
+  "screenshots": [
+    {
+      "fileName": "decks-manager-desktop-light.png",
+      "relativePath": "reports/ui-phase5/screenshots/decks-manager-desktop-light.png",
+      "viewport": "1280x800",
+      "theme": "light",
+      "screen": "Vocabulary Decks & Import"
+    },
+    {
+      "fileName": "dashboard-real-fsrs-desktop-light.png",
+      "relativePath": "reports/ui-phase5/screenshots/dashboard-real-fsrs-desktop-light.png",
+      "viewport": "1280x800",
+      "theme": "light",
+      "screen": "Dashboard Real FSRS Progress"
+    },
+    {
+      "fileName": "article-mode-desktop-light.png",
+      "relativePath": "reports/ui-phase5/screenshots/article-mode-desktop-light.png",
+      "viewport": "1280x800",
+      "theme": "light",
+      "screen": "Article Exercise Mode"
+    }
+  ]
+}

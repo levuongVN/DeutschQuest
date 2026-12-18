@@ -12,6 +12,7 @@
     "test:e2e": "node e2e/run-playwright-audit.mjs",
     "test:e2e:phase3": "node e2e/run-phase3-e2e.mjs",
     "test:e2e:phase4": "node e2e/run-phase4-e2e.mjs",
+    "test:e2e:phase5": "node e2e/run-phase5-e2e.mjs",
     "sync-packs": "mkdir -p public/packs/v0.1.0-alpha && cp -R ../content/packages/v0.1.0-alpha/* public/packs/v0.1.0-alpha/",
     "preview": "vite preview --port 4173"
   },

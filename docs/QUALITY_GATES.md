@@ -88,6 +88,16 @@ Tài liệu chung cho QUALITY_GATES và ACCEPTANCE_CRITERIA.
 | 300 từ A1 (60 động từ, 15 chủ đề), 15 bài ngữ pháp / 150 bài tập, 300 câu dịch 2 chiều | **PASS (Automated QA)** | `node scripts/build-and-qa-a1-bank.mjs` (`0` lỗi trùng lặp/link gãy/thiếu mạo từ/XSS) + `manifest.json` SHA-256 + `run-phase85-e2e.mjs` `3/3 PASS`. [a1-bank-qa-report.md](../reports/content/a1-bank-qa-report.md) |
 | Duyệt song ngữ thủ công độc lập trước Production | **PENDING OWNER SPOT-CHECK** | Không giả lập xác nhận người duyệt thứ 3; sẵn sàng học cá nhân ngay dưới nhãn `Original-DeutschQuest`. |
 
+## Gate 9 · Hardening, Full Regression & Deployment Prep (Phase 9 · 19/12/2026) — SOFTWARE & LOCAL/TAILSCALE READY (Cloud Live BLOCKED)
+
+| Tiêu chí Phase 9 (`P09-01`..`P09-05`) | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| `P09-01` Full Regression, Vulnerability & Security Hygiene Audit | **PASS** | `.NET 10` `42/42` xUnit PASS (`15` DataProcessor + `27` API, `0W/0E`), `0` vulnerable NuGet, `0` prod npm vulnerabilities, `HYGIENE_CLEAN`, Docker non-root `$PORT` smoke PASS (`health=200`, `me=401`, `openapi=200`). |
+| `P09-02` Frontend Build, Vitest & Consolidated E2E (Phases 4→8.5) | **PASS** | ESLint `0E/0W`, `tsc --noEmit` `0E`, Vite PWA build (`27` entries, `1484 KiB`), Vitest `30/30 PASS`, Playwright `25/25 PASS` (Phases 4→8.5, offline search `p95=80.1ms < 200ms`). |
+| `P09-03` Content Gate & Matrix Audit | **AUTOMATED QA PASS · OWNER SPOT-CHECK PENDING** | `build-and-qa-a1-bank.mjs` `0` defects (300 vocab/60 verbs/15 topics, 15 grammar/150 exercises, 300 translations). |
+| `P09-04` Cost, Retention & Backup/Restore Verification | **PASS** | Chi phí thực tế `0 VND`, mọi tệp gói `< 200 KiB` (`<< 25 MiB` Cloudflare Pages limit), không TTL/scheduler trả phí. |
+| `P09-05` Deployment Prep & Live Cloud Verification | **PREPARED (Local/Tailscale PASS · Cloud Live BLOCKED)** | Đã tạo `frontend/public/_redirects`, `_headers`, `render.yaml`, `Dockerfile` dynamic `$PORT` và [PHASE_09_RELEASE_AUDIT.md](../reports/release/PHASE_09_RELEASE_AUDIT.md). Không tự deploy cloud hay bật billing. |
+
 ## Tổng hợp 4 Readiness Gates toàn dự án
 1. **Tool / Pipeline-ready (Gate 1):** **PASS** (Alpha Package-ready; full corpus expansion tách riêng).
 2. **UI-approved (Gate 2 · `P02-04`):** **PASS — OWNER-APPROVED (18/12/2026)**.

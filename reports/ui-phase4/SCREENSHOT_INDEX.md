@@ -1,7 +1,7 @@
 # Phase 4 Offline Dictionary & Benchmark Screenshot Index
 
-Generated: 2026-12-18T13:04:31.291Z
-Warm Search Benchmark (n=25): p50=31.7ms · p95=69.8ms · max=72.2ms (target < 200ms)
+Generated: 2026-12-18T17:25:27.789Z
+Warm Search Benchmark (n=25): p50=22ms · p95=80.1ms · max=80.1ms (target < 200ms)
 
 | File | Screen | Viewport | Theme |
 | --- | --- | --- | --- |

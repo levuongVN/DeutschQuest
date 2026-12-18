@@ -1,38 +1,31 @@
-# DeutschQuest
+# DeutschQuest — Personal German Learning PWA (A1–B2 · Ausbildung)
 
-PWA cá nhân offline-first học tiếng Đức A1–B2 (định hướng du học nghề Ausbildung) cho người Việt.
+Ứng dụng web học tiếng Đức **offline-first, chi phí 0 VND** dành cho người Việt trưởng thành hướng tới du học nghề **Ausbildung tại Đức**.
 
-## Trạng thái hiện tại (18/12/2026)
-- **Phase 0 (Discovery):** PASS
-- **Phase 1 & 1.1 (DataProcessor & Alpha Dictionary Packages):** PASS (Tool-ready & Alpha Package-ready)
-- **Phase 2 & 2.1 (Design System & 7-screen UI Prototype):** **Owner-Approved** ngày 18/12/2026 (`P02-04`)
-- **Phase 3 (Full-stack Foundation, Auth, Firestore Security, Offline Sync, Retention/Backup & Settings):** **Emulator-ready · WAITING FOR EXTERNAL REVIEW (Gate 3)**
-- **Content-ready (Phase 8.5) & Live Integration-ready (Firebase Hosted / Gemini Live):** **BLOCKED** (0/300 A1 reviewed; chưa có tài khoản cloud được chỉ định; chi phí thực tế: 0 VND)
+## Trạng thái tổng thể (19/12/2026)
+- **Phases 0–9 (Software-ready & Full Local/Tailscale Ready):** **`DONE & VERIFIED`**
+  - `.NET 10` Modular Monolith (`42/42` xUnit PASS, `0` vulnerable NuGet) + Docker non-root `$PORT` smoke PASS.
+  - React 19 TypeScript strict + Vite PWA + Dexie IndexedDB v6 (`30/30` Vitest PASS, `25/25` Playwright E2E PASS Phases 4→8.5, `0` prod npm vulnerabilities).
+- **Phase 8.5 Real A1 Content Bank (`a1-bank-v1.0.0`):** **`AUTOMATED QA PASS`** (`0` lỗi, chờ chủ dự án tự rà soát song ngữ) — **300 từ vựng A1** (**60 động từ**, 184 danh từ, 56 tính từ/khác; **15 chủ đề**), **15 bài ngữ pháp / 150 bài tập**, **300 câu luyện dịch 2 chiều** (`150 VI→DE` + `150 DE→VI`).
+- **Cloud Hosted Firebase & Live Gemini Smoke (`A07`):** `BLOCKED` (chưa tạo cloud project hay nạp `GEMINI_API_KEY`; ưu tiên chạy local / Tailscale với `0 VND`).
 
-## Chạy cục bộ (Local Emulator Stack)
-1. **Firebase Emulators (Auth `9099` + Firestore `8080`):**
-   ```bash
-   XDG_CONFIG_HOME=/tmp/fb-cfg firebase emulators:start --only auth,firestore --project demo-deutschquest
-   ```
-2. **Backend `.NET 10` API (`http://127.0.0.1:5080`):**
-   ```bash
-   ASPNETCORE_ENVIRONMENT=Development FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
-   Firebase__ProjectId=demo-deutschquest Firebase__AllowedUids=uid-test-user-a,uid-test-user-b \
-   Firebase__AllowEmulator=true Firebase__UseInMemoryStoreForTests=false \
-   dotnet run --project backend/DeutschQuest.Api/DeutschQuest.Api.csproj
-   ```
-3. **Frontend React + Vite PWA (`http://127.0.0.1:5173`):**
-   ```bash
-   cd frontend && VITE_USE_AUTH_EMULATOR=true VITE_API_BASE_URL=http://127.0.0.1:5080 npm run dev
-   ```
+## Các màn hình & tính năng chính
+- `/` **Tổng quan (Dashboard):** Thống kê FSRS thật, Kế hoạch đề xuất `35/30/20/15` (0 AI), Custom Study Session (tạm dừng/tiếp tục qua reload).
+- `/flashcards` **Thẻ từ vựng FSRS-5:** Hiệu ứng **3D Flip kiểu Todaii**, 7 chế độ học, nạp kho **300 từ A1 (15 chủ đề)**, quản lý bộ thẻ & nhập/xuất CSV/JSON.
+- `/dictionary` **Từ điển Offline 3 tầng:** 2.066 mục từ + 6.081 hình thái + 470 câu Tatoeba (`p95 < 85ms` khi tắt mạng), ghi đè nghĩa cá nhân.
+- `/grammar` **Thư viện Ngữ pháp A1–A2:** 15 bài ngữ pháp cốt lõi + 150 bài tập lưu tiến độ bền vững.
+- `/translation` & `/mistakes` **Luyện dịch 2 chiều & Sổ lỗi sai:** 300 câu VI↔DE, word diff, biến thể cá nhân, 10 nhóm lỗi chuẩn, tùy chọn AI Gemini Free Tier.
+- `/notebook` & `/content` **Sổ tay cá nhân & Quản lý Nội dung:** Safe Markdown (có bảng, chặn XSS), chuyển ghi chú → Flashcard, duyệt Draft→Reviewed→Published bất biến & giáo trình *Netzwerk neu* / B2 độc lập.
+- `/ai-studio` **Trợ lý AI (10 Intents) & Phân tích câu:** Phân tích cụm từ Nominativ/Dativ/Akkusativ/V2/Partizip II, lưu sang Sổ tay & Flashcard.
+- `/map` & `/rewards` **Bản đồ hành trình & Cửa hàng Cáo Fritz:** 10 chặng Việt Nam → Đức chọn tự do, XP idempotent, Streak Freeze, Münzen ảo (0 tiền thật).
 
-## Tài liệu dự án
-| Chủ đề | Tài liệu |
-|---|---|
-| Quality Gates & Bàn giao | [QUALITY_GATES.md](docs/QUALITY_GATES.md) · [HANDOFF.md](docs/HANDOFF.md) · [PROGRESS.md](docs/PROGRESS.md) |
-| Kiến trúc, API & Schema | [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [API_SPECIFICATION.md](docs/API_SPECIFICATION.md) · [DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) |
-| Retention, Ngân sách & Triển khai | [DATA_RETENTION.md](docs/DATA_RETENTION.md) · [FREE_TIER_BUDGET.md](docs/FREE_TIER_BUDGET.md) · [DEPLOYMENT.md](docs/DEPLOYMENT.md) |
-| Stack, Design System & ADR | [TECH_STACK.md](docs/TECH_STACK.md) · [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) · [DECISIONS.md](docs/DECISIONS.md) |
-| Kế hoạch, Kiểm thử & Traceability | [TASKS.md](docs/TASKS.md) · [TESTING.md](docs/TESTING.md) · [REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) · [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) |
+## Chạy nhanh trên máy cục bộ / Tailscale
+```bash
+# Chạy bản Dev (Hot Reload)
+cd frontend && npm run dev
 
-Quy tắc thao tác & gates bắt buộc: [AGENTS.md](AGENTS.md). Bộ kit sản phẩm V2: [docs/prompt-kit](docs/prompt-kit/00_START_HERE.md).
+# Hoặc chạy bản PWA cho máy Mac & điện thoại qua Tailscale
+cd frontend && npm run build && npx vite preview --host 0.0.0.0 --port 4173
+```
+
+Xem báo cáo kiểm định phát hành đầy đủ tại [PHASE_09_RELEASE_AUDIT.md](reports/release/PHASE_09_RELEASE_AUDIT.md) và hướng dẫn vận hành tại [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).

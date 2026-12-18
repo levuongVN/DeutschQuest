@@ -162,3 +162,13 @@ P00-02 tiếp nối: kiểm tra mục tiếng Đức, nghĩa, hình thái và ol
 |---|---|---|
 | `node scripts/build-and-qa-a1-bank.mjs` | **PASS (0 defects)** | Xuất `content/a1-bank/` + `frontend/public/packs/a1-bank-v1/` kèm SHA-256: **300 từ A1 (60 động từ, 184 danh từ, 56 tính từ/khác; 15 chủ đề)**, **15 bài ngữ pháp / 150 bài tập**, **300 câu dịch 2 chiều** (150 VI→DE + 150 DE→VI). [a1-bank-qa-report.md](../reports/content/a1-bank-qa-report.md) |
 | `BASE_URL=http://127.0.0.1:4173 node frontend/e2e/run-phase85-e2e.mjs` | **PASS (3/3)** | `P85-E2E-01` Nạp 300 từ A1 & lọc chủ đề Ausbildung; `P85-E2E-02` `/grammar` nạp đủ 15 bài (150 bài tập); `P85-E2E-03` `/translation` nạp đủ 150 câu VI→DE + 150 câu DE→VI. |
+
+## Kiểm chứng tổng lực Phase 9 · Release Audit & Hardening (19/12/2026)
+
+| Lệnh / Hạng mục | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| `dotnet build DeutschQuest.slnx` + DataProcessor `15/15` + API `27/27` | **PASS (42/42 · 0W/0E)** | Toàn bộ 7 projects xanh; `dotnet list ... --vulnerable --include-transitive`: **0 vulnerable packages**. |
+| `docker build -f backend/Dockerfile -t deutschquest-api:phase9 .` + `PORT=8099` smoke | **PASS** | Non-root `$APP_UID` + `$PORT` động: `GET /health -> 200`, `GET /api/v1/me -> 401`, `GET /openapi/v1.json -> 200`. |
+| `cd frontend && npm audit --omit=dev && npm run lint && npm run typecheck && npm run build && CI=true npm test` | **PASS (30/30)** | `0` prod vulnerabilities, `0` lint/TS errors, `dist/sw.js` 27 precache entries (`1484.32 KiB`), Vitest `30/30 PASS` (`8` files). |
+| Consolidated Playwright E2E (Phases 4 + 5 + 6 + 7A + 7B + 8 + 8.5) | **PASS (25/25)** | 6/6 (Phase 4, `p50=22ms, p95=80.1ms`) + 4/4 (Phase 5) + 4/4 (Phase 6) + 3/3 (Phase 7A) + 2/2 (Phase 7B) + 3/3 (Phase 8) + 3/3 (Phase 8.5) — 100% PASS trong 1 lượt chạy liên tục. |
+| Cloud Production Deploy & Live Gemini/Firebase Hosted Smoke | **BLOCKED** | Chưa có cloud credentials / `GEMINI_API_KEY` và chưa có yêu cầu deploy cloud; giữ nguyên `0 VND`. Chi tiết: [PHASE_09_RELEASE_AUDIT.md](../reports/release/PHASE_09_RELEASE_AUDIT.md). |

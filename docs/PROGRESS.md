@@ -113,3 +113,10 @@ Biên soạn nguyên bản và tích hợp trực tiếp kho nội dung tiếng 
    - **300 câu luyện dịch 2 chiều** (**150 `VI → DE`** + **150 `DE → VI`**) liên kết `grammarId` hợp lệ, gợi ý theo hình thái từ.
 2. **Tích hợp UI & Kiểm chứng:** Nối `/packs/a1-bank-v1/` vào `/flashcards` (nút nạp 300 từ + lọc 15 chủ đề), `/grammar` (tự nạp đủ 15 bài / 150 bài tập), `/translation` (chọn chủ đề / toàn bộ 150 câu mỗi hướng). Vitest `30/30 PASS`, Playwright Phase 8.5 `3/3 PASS`. Báo cáo SHA-256 tại [a1-bank-qa-report.md](../reports/content/a1-bank-qa-report.md).
 3. **Ghi nhận trung thực:** Đạt **Automated QA PASS (`0` lỗi)** và sẵn sàng học ngay dưới nguồn `Original-DeutschQuest`; trạng thái duyệt song ngữ thủ công độc lập ghi trung thực `PENDING_OWNER_SPOT_CHECK`.
+
+## Cập nhật Phase 9 · Hardening, Full Regression & Deployment Readiness (19/12/2026)
+
+Hoàn tất toàn bộ phạm vi độc lập của Phase 9 (`P09-01`..`P09-05`, giữ `0 VND`, không deploy cloud khi chưa được phép):
+1. **Cấu hình triển khai sẵn sàng:** Tạo `frontend/public/_redirects` (SPA fallback), `frontend/public/_headers` (security headers & cache policy), `render.yaml` (Render Free Docker blueprint, không addon trả phí) và nâng `backend/Dockerfile` hỗ trợ biến `$PORT` động dưới user non-root.
+2. **Tổng kiểm thử hồi quy & bảo mật:** `.NET 10` `42/42` xUnit PASS (`0W/0E`, `0` vulnerable NuGet), Docker non-root `$PORT=8099` smoke PASS (`health=200`, `me=401`, `openapi=200`), `npm audit --omit=dev` `0` lỗ hổng, Frontend Vitest `30/30` PASS, toàn bộ **7 bộ Playwright E2E (Phases 4→8.5) đạt 25/25 PASS** (`p95=80.1ms`), A1 Content QA `0` lỗi, git hygiene sạch.
+3. **Báo cáo phát hành trung thực:** Xuất [PHASE_09_RELEASE_AUDIT.md](../reports/release/PHASE_09_RELEASE_AUDIT.md) — **Software-ready & Full Local/Tailscale Ready: `PASS`**; **Cloud Live Hosted Firebase / Live Gemini: `BLOCKED`** (chưa tạo cloud project/key, chi phí `0 VND`).

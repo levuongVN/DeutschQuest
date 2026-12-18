@@ -1,6 +1,6 @@
 # Phase 5 Vocabulary, FSRS & Learning Core Screenshot Index
 
-Generated: 2026-12-18T13:17:39.634Z
+Generated: 2026-12-18T17:25:34.505Z
 
 | File | Screen | Viewport | Theme |
 | --- | --- | --- | --- |

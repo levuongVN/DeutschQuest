@@ -1,20 +1,29 @@
-# Trạng thái Triển khai & Vận hành (Phase 3 · 18/12/2026)
+# Triển khai, Vận hành & Rollback (Phase 9 · 19/12/2026)
 
-## 1. Trạng thái môi trường Cloud
-- **Chưa triển khai lên cloud** (không tạo Firebase Hosted project, không bật Blaze/billing, không deploy Render, không deploy Cloudflare Pages trong Phase 3).
-- **Chi phí thực tế:** `0 VND`.
+## 1. Trạng thái hiện tại
+- **Full Local / Tailscale Ready:** **PASS** (chạy 100% offline-first trên Mac/điện thoại, chi phí `0 VND`).
+- **Cloud Production (Cloudflare Pages + Render Free + Firebase Hosted + Live Gemini):** **PREPARED / BLOCKED** (đã chuẩn bị đầy đủ cấu hình & kiểm chứng container; chưa deploy lên cloud và chưa tạo tài khoản/billing vì chủ dự án ưu tiên chạy local/Tailscale).
 
-## 2. Đóng gói Container & CI đã xác minh cục bộ
-- **Backend Docker (`backend/Dockerfile` + `.dockerignore`):**
-  - Multi-stage build `mcr.microsoft.com/dotnet/sdk:10.0` -> `mcr.microsoft.com/dotnet/aspnet:10.0`, chạy dưới user non-root `app`, lắng nghe cổng `8080`.
-  - Đã build thành công `docker build -f backend/Dockerfile -t deutschquest-api:phase3 .` (context `3.14 kB`, thời gian `5.5s`) và smoke test `GET /health -> 200 OK`, `GET /api/v1/me -> 401 Unauthorized`.
+## 2. Cấu hình triển khai đã chuẩn bị
+- **Cloudflare Pages Free (`frontend/public/_redirects`, `frontend/public/_headers`):**
+  - SPA fallback `/* /index.html 200`.
+  - Security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`), `no-store` cho `index.html`/`sw.js`, `immutable` cho `/assets/*`.
+- **Render Free Docker ([render.yaml](../render.yaml) & [backend/Dockerfile](../backend/Dockerfile)):**
+  - Multi-stage `.NET 10 LTS`, user non-root `$APP_UID`, tự nhận biến `$PORT` động (`8080` mặc định), `plan: free`, `healthCheckPath: /health`, không có keepalive cron hay addon trả phí.
+  - Đã kiểm chứng thực tế: `docker build -f backend/Dockerfile -t deutschquest-api:phase9 .` + smoke test với `PORT=8099` trả `GET /health -> 200`, `GET /api/v1/me -> 401`, `GET /openapi/v1.json -> 200`.
 - **Production Fail-Closed Guards (`FirebaseOptions.ValidateOrThrow`):**
-  - Khi `ASPNETCORE_ENVIRONMENT=Production`, backend **từ chối khởi động** nếu: `AllowEmulator=true`, thiếu `ProjectId`, `ProjectId` bắt đầu bằng `demo-`, thiếu `AllowedUids`, hoặc `UseInMemoryStoreForTests=true`.
-- **CI Workflow (`.github/workflows/ci.yml`):**
-  - Job 1: `.NET 10` restore (`--locked-mode`), build, Phase 1 DataProcessor tests + Phase 3 API unit tests.
-  - Job 2: Frontend `npm ci`, ESLint, TypeScript strict, Vite PWA build, Vitest.
-  - Job 3: Firebase Auth + Firestore Emulators (`firebase emulators:exec`) chạy `FirestoreEmulatorIntegrationTests` (kiểm chứng cả `firestore.rules`).
-- **Biến môi trường mẫu:** [.env.example](../.env.example) (0 bí mật thật).
+  - Tự từ chối khởi động ở `Production` nếu `AllowEmulator=true`, thiếu `ProjectId`, `ProjectId` bắt đầu bằng `demo-`, thiếu `AllowedUids` hoặc bật in-memory store.
+- **CI Workflow ([.github/workflows/ci.yml](../.github/workflows/ci.yml)):** 3 job đầy đủ (`.NET 10`, Frontend PWA + Vitest, Firebase Auth+Firestore Emulator Integration + `firestore.rules`).
 
-## 3. Điều kiện trước khi triển khai Production (Phase 9)
-Cần đạt đủ 4 Readiness Gates (Tool/Pipeline, UI-approved, Content-ready, Live Integration-ready), xác minh tài khoản Firebase Spark / Render Free / Cloudflare Pages Free / Gemini Free và có phê duyệt deploy tường minh của chủ dự án.
+## 3. Chạy hằng ngày Full Local / Tailscale
+```bash
+# 1. Mở Frontend PWA (truy cập được từ máy Mac & điện thoại qua Tailscale)
+cd frontend && npm run build && npx vite preview --host 0.0.0.0 --port 4173
+
+# 2. (Tùy chọn) Bật Backend .NET 10 khi muốn dùng GEMINI_API_KEY miễn phí
+GEMINI_API_KEY=<key-tu-aistudio> dotnet run --project backend/DeutschQuest.Api/DeutschQuest.Api.csproj --urls http://0.0.0.0:5088
+```
+
+## 4. Rollback & Sao lưu
+- Người học tự chủ sao lưu bằng nút xuất JSON/CSV tại `/settings`, `/flashcards`, `/notebook`, `/content`.
+- Rollback mã nguồn/container bằng `git checkout <tag-or-sha>` hoặc chọn bản build trước trên Cloudflare Pages / Render. Xem thêm [PHASE_09_RELEASE_AUDIT.md](../reports/release/PHASE_09_RELEASE_AUDIT.md).

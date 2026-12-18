@@ -105,3 +105,10 @@
 |---|---|---|
 | P085-01..04 / Q01,Q02 | Biên soạn nguyên bản **300 từ A1** (**60 động từ**, 184 danh từ, 56 tính từ/khác; **15 chủ đề**), **15 bài ngữ pháp / 150 bài tập**, **300 câu dịch 2 chiều** (150 VI→DE + 150 DE→VI); QA tự động `0` lỗi, SHA-256 manifest, tích hợp trực tiếp `/flashcards`, `/grammar`, `/translation` (`P85-E2E-01..03` PASS). [a1-bank-qa-report.md](../reports/content/a1-bank-qa-report.md) | **DONE (Automated QA PASS)** |
 | P085-05 / Q01 | Xác nhận rà soát song ngữ thủ công của chủ dự án cho cổng phát hành Production chính thức. | **PENDING OWNER SPOT-CHECK** |
+
+## Phase 9 · Hardening, Full Regression & Deployment Readiness (Software & Local/Tailscale PASS · Cloud Live BLOCKED)
+
+| ID | Tiêu chí và bằng chứng | Trạng thái |
+|---|---|---|
+| P09-01..04 / Q03 | Tổng kiểm thử `.NET 10` `42/42`, Vitest `30/30`, Playwright `25/25` (Phases 4→8.5), Docker non-root `$PORT` smoke PASS, `0` NuGet/npm prod vulnerabilities, `HYGIENE_CLEAN`, chi phí `0 VND`. [PHASE_09_RELEASE_AUDIT.md](../reports/release/PHASE_09_RELEASE_AUDIT.md) | **DONE & VERIFIED** |
+| P09-05 / Q03 | Chuẩn bị Cloudflare Pages (`_redirects`, `_headers`), Render Free (`render.yaml`), runbook Local/Tailscale & rollback; Cloud Deploy & Live Gemini/Firebase smoke giữ trung thực `BLOCKED`. [DEPLOYMENT.md](DEPLOYMENT.md) | **PREPARED (Local PASS · Cloud BLOCKED)** |

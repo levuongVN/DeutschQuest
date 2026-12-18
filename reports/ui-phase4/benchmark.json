@@ -1,9 +1,9 @@
 {
-  "ranAtUtc": "2026-12-18T13:04:31.289Z",
+  "ranAtUtc": "2026-12-18T17:25:27.787Z",
   "queryCount": 25,
-  "p50Ms": 31.7,
-  "p95Ms": 69.8,
-  "maxMs": 72.2,
+  "p50Ms": 22,
+  "p95Ms": 80.1,
+  "maxMs": 80.1,
   "targetP95Ms": 200,
   "results": [
     {
@@ -24,7 +24,7 @@
     {
       "name": "P4-E2E-04 Warm offline search latency benchmark (p95 < 200ms)",
       "passed": true,
-      "details": "n=25, p50=31.7ms, p95=69.8ms, max=72.2ms"
+      "details": "n=25, p50=22ms, p95=80.1ms, max=80.1ms"
     },
     {
       "name": "P4-E2E-05 Shared QuickLookupDrawer inside /translation searches real Dexie offline & preserves draft",

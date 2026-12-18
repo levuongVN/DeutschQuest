@@ -1,13 +1,14 @@
-# Bàn giao chốt Phase 8.5 (Real A1 Content Bank — 300 Vocab, 15 Grammar / 150 Exercises, 300 Translations) · 19/12/2026
+# Bàn giao chốt MVP — Phase 9 Hardening & Release Audit · 19/12/2026
 
-## 1. Trạng thái tổng thể
-- **Phases 0–8 (Software-ready MVP):** `DONE & VERIFIED` (`27/27` BE xUnit, `30/30` FE Vitest, toàn bộ Playwright E2E PASS).
-- **Phase 8.5 (Real A1 Content Bank):** **`AUTOMATED QA PASS (Pending Owner Spot-Check)`**.
-  - **300 từ vựng A1 duy nhất** (**60 động từ** đủ `haben/sein` + `Partizip II` + Präsens, **184 danh từ** đủ mạo từ & số nhiều, **56 tính từ/trạng từ/cụm từ**) chia đều **15 chủ đề** đời sống & Ausbildung.
-  - **15 bài ngữ pháp A1–A2 hoàn chỉnh** kèm **150 bài tập** có đáp án & giải thích tiếng Việt.
-  - **300 câu luyện dịch 2 chiều** (**150 VI→DE** + **150 DE→VI**) có gợi ý hình thái & liên kết ngữ pháp.
-  - Đã tích hợp sẵn vào `/flashcards`, `/grammar`, `/translation` (`run-phase85-e2e.mjs` **3/3 PASS**).
-  - Báo cáo SHA-256 & QA: [reports/content/a1-bank-qa-report.md](../reports/content/a1-bank-qa-report.md).
+## 1. Kết luận tổng thể (Phases 0 → 9)
+- **Software-ready & Full Local/Tailscale Ready:** **`DONE & VERIFIED`** (`0 VND`).
+  - Backend `.NET 10`: **42/42** xUnit PASS (`15` DataProcessor + `27` API), `0` warnings, `0` vulnerable NuGet, Docker non-root `$PORT` smoke PASS.
+  - Frontend React + Vite PWA + Dexie v6: **30/30** Vitest PASS, **25/25** Playwright E2E PASS (toàn bộ Phases 4 → 8.5), `0` prod npm vulnerabilities, warm offline search `p95=80.1ms`.
+  - Real A1 Content Bank (`a1-bank-v1.0.0`): **300 từ A1** (60 động từ, 15 chủ đề), **15 bài ngữ pháp / 150 bài tập**, **300 câu dịch 2 chiều** (`0` lỗi QA tự động; `PENDING OWNER SPOT-CHECK`).
+- **Cloud Production / Live Integration (`A07`, Hosted Firebase, Cloudflare Pages / Render Free):** **`PREPARED / BLOCKED`** — đã sẵn sàng cấu hình (`_redirects`, `_headers`, `render.yaml`, `Dockerfile`, `ci.yml`), chỉ triển khai cloud khi chủ dự án cấp credentials và phê duyệt tường minh.
 
-## 2. Bước tiếp theo đề xuất
-- **Phase 9 — Đóng gói vận hành Local / Tailscale & Live Gemini Key (`Q03`):** tạo script chạy 1 lệnh (Frontend PWA + Backend `.NET 10`) để học hằng ngày trên Mac & điện thoại qua Tailscale, kèm hướng dẫn nạp `GEMINI_API_KEY` miễn phí khi cần.
+## 2. Tài liệu phát hành & Hướng đi tiếp theo (Post-MVP tùy chọn)
+- Báo cáo kiểm định phát hành: [reports/release/PHASE_09_RELEASE_AUDIT.md](../reports/release/PHASE_09_RELEASE_AUDIT.md).
+- Khi bạn sẵn sàng mở rộng sau MVP:
+  - **Phase 10 (Post-MVP):** Luyện nghe/nói (Listening/Dictation), Luyện viết (Writing), Hồ sơ Ausbildung (CV/Bewerbung/Phỏng vấn) và mở rộng kho từ A2–B2.
+  - **Phase 11 (Future):** Placement Test & Prüfungstraining (Goethe/TELC/ÖSD).

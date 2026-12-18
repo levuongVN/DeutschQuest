@@ -1,0 +1,27 @@
+# Render Free Tier Blueprint (0 VND — no paid addons, no keepalive cron)
+# Deploy ONLY with explicit owner authorization after configuring Firebase Hosted & GEMINI_API_KEY.
+services:
+  - type: web
+    name: deutschquest-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Firebase__AllowEmulator
+        value: "false"
+      - key: Firebase__ProjectId
+        sync: false
+      - key: Firebase__AllowedUids
+        sync: false
+      - key: Cors__AllowedOrigins
+        sync: false
+      - key: Gemini__Enabled
+        value: "true"
+      - key: Gemini__Model
+        value: gemini-2.5-flash
+      - key: GEMINI_API_KEY
+        sync: false

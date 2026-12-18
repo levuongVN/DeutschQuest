@@ -24,7 +24,8 @@ public sealed class FirebaseAuthMiddleware(RequestDelegate next)
     public async Task InvokeAsync(
         HttpContext context,
         IFirebaseTokenVerifier tokenVerifier,
-        IOptions<FirebaseOptions> options)
+        IOptions<FirebaseOptions> options,
+        IHostEnvironment environment)
     {
         if (!context.Request.Path.StartsWithSegments("/api/v1", StringComparison.OrdinalIgnoreCase))
         {
@@ -35,6 +36,14 @@ public sealed class FirebaseAuthMiddleware(RequestDelegate next)
         // Allow CORS preflight
         if (HttpMethods.IsOptions(context.Request.Method))
         {
+            await next(context);
+            return;
+        }
+
+        // Explicit local single-user mode (STRICTLY non-Production only; Production fails closed in ValidateOrThrow)
+        if (!environment.IsProduction() && options.Value.LocalNoFirebaseMode)
+        {
+            context.SetVerifiedPrincipal(new AuthenticatedPrincipal("guest-local", "local@deutschquest.local", "Local Learner", true));
             await next(context);
             return;
         }

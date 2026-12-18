@@ -74,7 +74,7 @@ builder.Services.AddValidatorsFromAssemblyContaining<UpdateSettingsRequestValida
 builder.Services.AddSingleton<IClock, SystemClock>();
 builder.Services.AddSingleton<IFirebaseTokenVerifier, FirebaseAdminTokenVerifier>();
 
-if (firebaseOpts.UseInMemoryStoreForTests && !builder.Environment.IsProduction())
+if ((firebaseOpts.UseInMemoryStoreForTests || firebaseOpts.LocalNoFirebaseMode) && !builder.Environment.IsProduction())
 {
     builder.Services.AddSingleton<IUserDataStore, InMemoryUserDataStore>();
 }

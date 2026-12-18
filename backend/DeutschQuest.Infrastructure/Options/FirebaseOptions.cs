@@ -8,6 +8,7 @@ public sealed class FirebaseOptions
     public string AllowedUids { get; set; } = "";
     public bool AllowEmulator { get; set; } = false;
     public bool UseInMemoryStoreForTests { get; set; } = false;
+    public bool LocalNoFirebaseMode { get; set; } = false;
 
     public HashSet<string> GetAllowedUidSet() =>
         AllowedUids
@@ -45,6 +46,11 @@ public sealed class FirebaseOptions
             {
                 throw new InvalidOperationException(
                     "FAIL CLOSED: Không được dùng InMemory store trong môi trường Production.");
+            }
+            if (LocalNoFirebaseMode)
+            {
+                throw new InvalidOperationException(
+                    "FAIL CLOSED: Không được bật Firebase:LocalNoFirebaseMode=true trong môi trường Production.");
             }
             if (GetAllowedUidSet().Count == 0)
             {

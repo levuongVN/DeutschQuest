@@ -24,8 +24,17 @@ Tài liệu chung cho QUALITY_GATES và ACCEPTANCE_CRITERIA.
 | Kiểm thử phân loại rõ Fixture vs RealSnapshot, 0 test skip ngầm | **PASS (15/15)** | 13 Fixture + 2 RealSnapshot, **0 Failed, 0 Skipped** ([TESTING.md](TESTING.md)). |
 | 5 cặp tra cứu form (`gegangen→gehen`, `geholfen→helfen`, `Bücher→Buch`, `Kindern→Kind`, `besser→gut`) | **GAP ĐƯỢC GHI NHẬN TRUNG THỰC (0/5 trên snapshot alpha)** | S1/S2 hiện là mẫu 1 MiB đầu tệp và S3 `viwiktionary` không chứa 5 lemma này; **không tự chế dữ liệu**. Cơ chế form-index đã kiểm chứng trên 6.081 forms thật; sẽ phủ đủ khi chạy lại trên dump đầy đủ S1/S2 CC BY-SA 4.0. |
 
+## Gate 2 · UI/UX Design System & Interactive Prototype (Phase 2 · 18/12/2026) — WAITING FOR OWNER UI APPROVAL
+
+| Tiêu chí Phase 2 (`P02-01`..`P02-04`) | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| `P02-01` · Design System tokens Light/Dark, Be Vietnam Pro offline, Fritz 5 poses & AppShell | **PASS** | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [tokens.css](../frontend/src/styles/tokens.css), [FritzMascot.tsx](../frontend/src/assets/mascot/FritzMascot.tsx), [AppShell.tsx](../frontend/src/components/layout/AppShell.tsx) |
+| `P02-02` · 7 màn hình tương tác thật không nút chết, phân biệt rõ Prototype Fixtures vs Reviewed | **PASS** | 7 routes (`/`, `/map`, `/flashcards`, `/dictionary`, `/translation`, `/grammar`, `/result`), không đánh dấu 10 mục Draft thành Reviewed, không giả lập AI/Auth thật |
+| `P02-03` · Lint, Typecheck, Build, RTL tests & 28 ảnh Playwright + kiểm tra trực quan | **PASS** | ESLint `0E/0W`, `tsc --noEmit` `0E`, Vite build `106.97 kB gzip`, Vitest RTL `6/6 PASS`, Playwright `30/30 PASS` (28 ảnh thật, 0 overflow tại `360/390/768/1280/1440px`, Ctrl+K/Esc/Tab & reduced-motion). [SCREENSHOT_INDEX.md](../reports/ui-prototype/SCREENSHOT_INDEX.md) |
+| `P02-04` · Chủ dự án duyệt tổng thể giao diện trước khi mở UI Phase 3+ | **WAITING FOR OWNER UI APPROVAL** | Dừng tại Gate 2 chờ chủ dự án xem 28 ảnh & chạy local xác nhận |
+
 ## Tổng hợp 4 Readiness Gates toàn dự án
-1. **Tool / Pipeline-ready (Gate 1):** **PASS** (đề xuất đóng Gate 1 sau external review; giới hạn alpha snapshot được tách rõ với mở rộng corpus đầy đủ).
-2. **UI-approved (Phase 2):** **NOT STARTED** (chưa triển khai Phase 2 theo yêu cầu dừng chờ review).
-3. **Content-ready (Phase 8.5):** **BLOCKED** (`0/300` từ A1 reviewed; 10 mục alpha ở trạng thái `Draft`).
+1. **Tool / Pipeline-ready (Gate 1):** **PASS** (đã được external review chấp thuận).
+2. **UI-approved (Gate 2 · Phase 2):** **WAITING FOR OWNER UI APPROVAL** (`P02-01`..`P02-03` PASS; `P02-04` chờ duyệt).
+3. **Content-ready (Phase 8.5):** **BLOCKED** (`0/300` từ A1 reviewed; 10 mục alpha giữ nguyên `Draft`).
 4. **Integration / Live-ready (Phase 3/7A/7B/9):** **BLOCKED** (chưa xác minh Firebase project/UID allowlist, quota Gemini free và consent AI).

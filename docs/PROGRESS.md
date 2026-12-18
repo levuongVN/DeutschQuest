@@ -26,3 +26,11 @@ Khắc phục toàn bộ 6 hạng mục từ external review trên baseline `c4c
 3. **Source integrity & SafeDownloader:** kiểm `expectedSha256` + `expectedBytes` trước import cho cả tệp chính và đủ 3 tệp thành phần Tatoeba S7; `SafeDownloader` kiểm từng hop redirect theo allowlist, cấm HTTP downgrade, kiểm timeout tổng thể, kiểm SHA-256 trước atomic move và bảo toàn snapshot hợp lệ khi lỗi/ngắt.
 4. **Bounded batches & đo hiệu năng:** chuyển `import` sang bounded batch (`BatchSize=250`), đo thực tế 73–3.319 ms và 3.8–13.8 MiB managed RAM.
 5. **Kiểm thử & bằng chứng trung thực:** `15/15` xUnit tests PASS (`13 Fixture + 2 RealSnapshot`, `0 Skipped`, `0 Failed`); ghi nhận trung thực 5 cặp tra cứu form đạt `0/5` trên snapshot alpha 1 MiB (không tự chế dữ liệu) kèm kế hoạch mở rộng khi tải dump full S1/S2. Dừng chờ external review đóng Gate 1.
+
+## Cập nhật Phase 2 · UI/UX Design System & Interactive Prototype (18/12/2026)
+
+Gate 1 đã được external review chấp thuận. Hoàn thành `P02-01`, `P02-02`, `P02-03` và dừng tại Gate 2 (`P02-04 WAITING FOR OWNER UI APPROVAL`):
+1. `P02-01`: Dựng `frontend/` (React 19, TypeScript strict, Vite 6, Tailwind CSS 4, Lucide, Motion, `@fontsource/be-vietnam-pro`), tokens Light/Dark riêng đạt WCAG AA, nhãn mạo từ `ArticlePill` kèm chữ, mascot cáo Fritz nguyên bản 5 biểu cảm (`idle`, `happy`, `encouragement`, `celebration`, `sleeping`) và `AppShell` responsive + `Ctrl/Cmd+K` + Focus Mode + trạng thái Loading/Empty/Error/Offline.
+2. `P02-02`: Triển khai đủ 7 màn hình tương tác thật (`/`, `/map`, `/flashcards`, `/dictionary`, `/translation`, `/grammar`, `/result`), không nút chết, gắn nhãn trung thực Prototype Fixtures, không đánh dấu 10 mục Draft thành Reviewed, không giả lập AI/Auth/FSRS server.
+3. `P02-03`: Đạt ESLint `0E/0W`, `tsc --noEmit`, Vite build (`106.97 kB gzip`), `6/6` Vitest RTL, `30/30` Playwright (chụp đủ 28 ảnh thật Desktop/Mobile × Light/Dark, 0 overflow tại `360/390/768/1280/1440px`, kiểm `Tab`/`Ctrl+K`/`Esc` & `prefers-reduced-motion`). Đã kiểm tra trực quan ảnh, sửa 3 lỗi tinh chỉnh (sticky mobile bottom nav, nhãn `15/20 phút`, khoảng cách chữ trên bản đồ SVG) và chụp lại toàn bộ 28 ảnh.
+4. Dừng tại Gate 2 — chờ chủ dự án duyệt giao diện (`P02-04`) trước khi sang Phase 3.

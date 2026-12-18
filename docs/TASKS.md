@@ -19,10 +19,13 @@
 | P01-04 / Q02 | Schema nội dung + 6 lệnh `content audit|validate|coverage|duplicates|export|report`, máy trạng thái duyệt, tự hủy duyệt khi sửa, bất biến `Published`, kiểm trùng/thiếu đáp án/link hỏng/giấy phép, báo trung thực `0/300` A1 reviewed. [ContentQaService](../tools/DeutschQuest.DataProcessor/Services/ContentQaService.cs) | DONE · PASS (Content-ready BLOCKED theo thiết kế) |
 | P01-1.1 / D01,D02,D03 | Gate Hardening theo external review: commit đủ 7 shard `.json.gz`, tăng cường `verify-pack` (GZip/count/canonical), `LexemeId` gắn `sourceId` + bất biến thứ tự import + 14 `conflicts`, đủ `FormIndexEntry`, kiểm SHA/bytes đủ 3 tệp S7 trước import, `SafeDownloader` redirect allowlist + bảo toàn snapshot, bounded batch `250`, tách `Fixture`/`RealSnapshot` 15/15 PASS (0 Skipped), báo trung thực 0/5 form trên alpha 1 MiB. [Quality Gates](QUALITY_GATES.md) | DONE · PASS (đề xuất đóng Gate 1 sau external review) |
 
-## Phase 2 · UI/UX Design System & Interactive Prototype (NEXT — NOT STARTED, chờ review Phase 1)
+## Phase 2 · UI/UX Design System & Interactive Prototype (P02-01..P02-03 DONE · P02-04 WAITING FOR OWNER UI APPROVAL)
 
-| Task | Phụ thuộc | Nghiệm thu dự kiến |
+| ID | Tiêu chí và bằng chứng | Trạng thái |
 |---|---|---|
-| P02-01 / U01,U02 | Gate 0–1, Node/Vite/React/Tailwind/shadcn | Design system, bảng màu/nhãn mạo từ, mascot Fritz 5 biểu cảm, 7 màn hình tương tác, 28 ảnh chụp Playwright thật (desktop/mobile, light/dark), chờ chủ dự án duyệt trước khi triển khai UI phụ thuộc |
+| P02-01 / U02 | Semantic tokens Light/Dark WCAG AA, `Be Vietnam Pro` self-hosted, mascot cáo Fritz 5 biểu cảm nguyên bản, AppShell responsive (desktop sidebar / tablet drawer / mobile bottom nav / Focus Mode / `Ctrl+K`). [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | DONE · PASS |
+| P02-02 / U01 | 7 màn hình tương tác thật (`/`, `/map`, `/flashcards`, `/dictionary`, `/translation`, `/grammar`, `/result`), trạng thái Loading/Empty/Error/Offline, phân biệt rõ Prototype Fixtures vs Reviewed. [App.tsx](../frontend/src/App.tsx) | DONE · PASS |
+| P02-03 / U01,U02 | ESLint `0E/0W`, `tsc --noEmit`, Vite build, `6/6` Vitest RTL, `30/30` Playwright (28 ảnh chụp thật, 0 overflow `360–1440px`, kiểm tra trực quan + sửa 3 điểm + chụp lại). [SCREENSHOT_INDEX.md](../reports/ui-prototype/SCREENSHOT_INDEX.md) | DONE · PASS |
+| P02-04 / U01 | Chủ dự án review 28 ảnh & prototype tương tác, ký duyệt hướng giao diện tổng thể trước khi sang UI Phase 3+ | **WAITING FOR OWNER UI APPROVAL** |
 
 [Chi tiết Phase 2](prompt-kit/phases/PHASE_02.md).

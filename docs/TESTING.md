@@ -59,3 +59,14 @@ P00-02 tiếp nối: kiểm tra mục tiếng Đức, nghĩa, hình thái và ol
 | `verify-pack` trên 2 gói đã commit trong `content/packages/v0.1.0-alpha/` (đủ 7 shard/index `.json.gz`) | **PASS** | Kiểm SHA-256, bytes nén, GZip integrity, bytes giải nén, JSON, exact `RecordCount`, `CanonicalContentSha256` và `LICENSE_NOTICES.md`: `valid: true, errors: []`. |
 | Kiểm tra 5 cặp tra cứu form trên `v0.1.0-alpha` | **GAP ĐÃ GHI NHẬN (0/5)** | 0/5 trên alpha do S1/S2 mới là mẫu 1 MiB đầu tệp; cơ chế form-index đã kiểm chứng trên 6.081 forms thật, không chế dữ liệu. |
 | Quét bí mật, raw data, cache và quarantine S4/S5/S6/S8 | **PASS** | 0 bí mật; 0 raw/staging/bin/obj trong git; S4/S5/S6/S8 bị chặn xuất công khai. |
+
+## Kiểm chứng Phase 2 · UI/UX Prototype (18/12/2026)
+
+| Lệnh / Hạng mục | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| `cd frontend && npm run lint` | **PASS** | ESLint `0 errors, 0 warnings`. |
+| `cd frontend && npm run typecheck` | **PASS** | `tsc --noEmit` strict mode `0 errors`. |
+| `cd frontend && npm run build` | **PASS** | Vite production bundle: `dist/assets/index-*.js` (`358.23 kB` / `106.97 kB gzip`), CSS `7.85 kB gzip`, WOFF2 `Be Vietnam Pro` self-hosted. |
+| `cd frontend && CI=true npm test` | **PASS (6/6)** | Vitest + React Testing Library (`PrototypeApp.test.tsx`): Fritz 5 poses, Light/Dark + Focus Mode, Flashcard flip/rate, Umlaut caret insertion + drawer preserves draft, Dictionary search/save, Ctrl+K + Empty/Error/Offline states. |
+| `cd frontend && npm run test:e2e` | **PASS (30/30)** | Playwright Chromium (`159.0.8154.6`) chụp 28 ảnh thật (`1280×800` & `390×844` × Light/Dark), 0 lỗi tràn ngang tại `360/390/768/1280/1440px`, kiểm `Tab` skip-link, `Ctrl+K`, `Escape`, `prefers-reduced-motion: reduce` và 0 lỗi console/pageerror. [SCREENSHOT_INDEX.md](../reports/ui-prototype/SCREENSHOT_INDEX.md). |
+| Kiểm tra trực quan ảnh chụp | **PASS (sau 1 vòng sửa & chụp lại)** | Phát hiện và sửa 3 điểm: chuyển mobile bottom nav sang `sticky bottom-0`, rút gọn `15/20 phút` 1 dòng trên mobile, tăng `viewBox` SVG bản đồ (`1100×340`) để nhãn node không chạm viền. |

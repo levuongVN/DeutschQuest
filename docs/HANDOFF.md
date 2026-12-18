@@ -1,14 +1,13 @@
-# Bàn giao tại Gate 1.1 · 18/12/2026
+# Bàn giao tại Gate 2 · 18/12/2026 — WAITING FOR OWNER UI APPROVAL
 
 ## Trạng thái 4 Readiness Gates
-1. **Tool / Pipeline-ready (Gate 1 · Phase 1.1):** **PASS — đề xuất đóng Gate 1 sau external review.**
-   - Đủ 7 tệp shard/index `.json.gz` + `manifest.json` + `LICENSE_NOTICES.md` (577.862 B) đã commit trong [content/packages/v0.1.0-alpha/](../content/packages/v0.1.0-alpha/) và qua `verify-pack` đầy đủ (SHA-256, GZip, uncompressedBytes, JSON, exact recordCount, canonicalContentSha256).
-   - 15/15 xUnit tests PASS (**13 Fixture + 2 RealSnapshot, 0 Failed, 0 Skipped**).
-   - 3 lượt chạy độc lập (Run 1, Run 2, Run 3 đảo thứ tự `S7→S3→S2→S1`) cho `0 diff`, 14 xung đột xuyên nguồn ghi xác định, bounded batch `250` (3.8–13.8 MiB managed RAM).
-   - Giới hạn alpha ghi nhận trung thực: 5 cặp tra cứu form (`gegangen→gehen`, `geholfen→helfen`, `Bücher→Buch`, `Kindern→Kind`, `besser→gut`) đạt **0/5** do S1/S2 hiện là mẫu 1 MiB đầu tệp; sẽ mở rộng bằng dump full S1/S2 CC BY-SA 4.0 theo runbook trong [DICTIONARY_PIPELINE.md](DICTIONARY_PIPELINE.md).
-2. **UI-approved (Phase 2):** **NOT STARTED** — dừng chờ external review đóng Gate 1 trước khi bắt đầu Phase 2.
-3. **Content-ready (Phase 8.5):** **BLOCKED** — `0/300` từ A1 đã duyệt (10 mục alpha tại [alpha-tu-gioi-thieu.json](../content/drafts/alpha-tu-gioi-thieu.json) giữ nguyên `Draft`; edition/ISBN sách còn mở).
-4. **Integration / Live-ready (Phase 3/7A/7B/9):** **BLOCKED** — chưa xác định Firebase project/UID allowlist, quota Gemini free và consent AI.
+1. **Tool / Pipeline-ready (Gate 1 · Phase 1.1):** **PASS** (đã được external review chấp thuận).
+2. **UI-approved (Gate 2 · Phase 2):** **WAITING FOR OWNER UI APPROVAL** (`P02-01`, `P02-02`, `P02-03` **PASS**; `P02-04` chờ chủ dự án duyệt tổng thể giao diện).
+   - 7 màn hình tương tác thật chạy local tại `http://127.0.0.1:5173` (`npm run dev`) hoặc `http://127.0.0.1:4173` (`npm run preview`).
+   - 28 ảnh screenshot thật Desktop/Mobile × Light/Dark tại [SCREENSHOT_INDEX.md](../reports/ui-prototype/SCREENSHOT_INDEX.md).
+   - Kiểm thử: ESLint `0E/0W`, `tsc --noEmit` `0E`, Vite build `106.97 kB gzip`, Vitest RTL `6/6 PASS`, Playwright `30/30 PASS` (0 overflow tại `360/390/768/1280/1440px`, bàn phím & reduced-motion).
+3. **Content-ready (Phase 8.5):** **BLOCKED** — `0/300` từ A1 đã duyệt (10 mục alpha vẫn giữ nguyên `Draft`).
+4. **Integration / Live-ready (Phase 3/7A/7B/9):** **BLOCKED** — chưa tạo dịch vụ cloud, chưa bật billing, chưa xác minh Firebase project / UID allowlist / Gemini free quota / consent AI.
 
-## Trạng thái Git
-Toàn bộ thay đổi Phase 1.1 đã được quét sạch bí mật/raw/cache/quarantine, commit và push lên `origin/master`. Dừng tại đây chờ external review tiếp theo; **chưa triển khai Phase 2**.
+## Trạng thái Git & bước tiếp theo
+Toàn bộ mã nguồn `frontend/`, 28 ảnh chụp thật, [SCREENSHOT_INDEX.md](../reports/ui-prototype/SCREENSHOT_INDEX.md) và tài liệu Phase 2 đã được kiểm sạch bí mật/cache/giấy phép, commit và push lên `origin/master`. **Dừng tại Gate 2 — KHÔNG triển khai Phase 3** cho đến khi chủ dự án duyệt giao diện (`P02-04`).

@@ -152,7 +152,7 @@ export interface RetentionStatusDto {
 
 export type ColdStartListener = (slow: boolean) => void;
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5080';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5088';
 
 let coldStartListener: ColdStartListener | null = null;
 export function setColdStartListener(fn: ColdStartListener | null) {

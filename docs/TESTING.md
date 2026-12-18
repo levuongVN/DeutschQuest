@@ -155,3 +155,10 @@ P00-02 tiếp nối: kiểm tra mục tiếng Đức, nghĩa, hình thái và ol
 | `cd frontend && npm run lint && npm run typecheck && npm run build` | **PASS** | ESLint `0E/0W`, `tsc --noEmit` `0E`, Vite PWA build thành công (`RewardsPage` lazy-loaded 2.17 kB gzip). |
 | `cd frontend && CI=true npm test` | **PASS (30/30)** | 8 file test qua hết (gồm [AnalyticsAndRewards.test.tsx](../frontend/src/__tests__/AnalyticsAndRewards.test.tsx) 2/2). |
 | `BASE_URL=http://127.0.0.1:4173 node frontend/e2e/run-phase8-e2e.mjs` | **PASS (3/3)** | `P8-E2E-01` Kế hoạch đề xuất 35/30/20/15 + Custom Session tạm dừng bền vững qua reload; `P8-E2E-02` Cửa hàng Münzen mua khăn choàng (40), mặc cho Fritz & chặn mua ba lô khi thiếu tiền (`10 Münzen < 60`); `P8-E2E-03` Bản đồ hành trình hiển thị `Tiến độ thật` & chọn chặng tự do. 3 ảnh thật tại [reports/ui-phase8/SCREENSHOT_INDEX.md](../reports/ui-phase8/SCREENSHOT_INDEX.md). |
+
+## Kiểm chứng Phase 8.5 · Real A1 Content Bank (19/12/2026)
+
+| Lệnh / Hạng mục | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| `node scripts/build-and-qa-a1-bank.mjs` | **PASS (0 defects)** | Xuất `content/a1-bank/` + `frontend/public/packs/a1-bank-v1/` kèm SHA-256: **300 từ A1 (60 động từ, 184 danh từ, 56 tính từ/khác; 15 chủ đề)**, **15 bài ngữ pháp / 150 bài tập**, **300 câu dịch 2 chiều** (150 VI→DE + 150 DE→VI). [a1-bank-qa-report.md](../reports/content/a1-bank-qa-report.md) |
+| `BASE_URL=http://127.0.0.1:4173 node frontend/e2e/run-phase85-e2e.mjs` | **PASS (3/3)** | `P85-E2E-01` Nạp 300 từ A1 & lọc chủ đề Ausbildung; `P85-E2E-02` `/grammar` nạp đủ 15 bài (150 bài tập); `P85-E2E-03` `/translation` nạp đủ 150 câu VI→DE + 150 câu DE→VI. |

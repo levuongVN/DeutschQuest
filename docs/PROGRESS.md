@@ -103,3 +103,13 @@ Hoàn thành toàn bộ `P08-01`..`P08-05` (`L01`..`L08`) đối xứng Backend 
 3. **Custom Study Session & Live Learning Map:** Phiên học tự chọn lưu trạng thái tạm dừng/tiếp tục bền vững qua reload (`customSessionState` Dexie v6, tùy chọn không bắt buộc nghe); `LearningMapPage` nối tiến độ thật từ Dexie và giữ chọn tự do mọi chặng.
 4. **Gamification & Cửa hàng Cáo Fritz (`/rewards`):** XP idempotent chống cộng trùng, Streak lịch ngày tường minh + Streak Freeze tự bảo vệ chuỗi khi lỡ 1 ngày, cửa hàng Münzen ảo mua nguyên tử chặn số dư âm (0 tiền thật, 0 mạng sống ép buộc).
 5. **Kiểm chứng:** Backend `27/27` xUnit PASS (`0W/0E`), Frontend ESLint `0E/0W` + `tsc --noEmit` + Vite PWA build + Vitest `30/30 PASS`, Playwright Phase 8 `3/3 PASS` + 3 ảnh thật tại [reports/ui-phase8/SCREENSHOT_INDEX.md](../reports/ui-phase8/SCREENSHOT_INDEX.md). **Gate 8 đạt `DONE & VERIFIED`.**
+
+## Cập nhật Phase 8.5 · Real A1 Content Bank Production & Automated QA (19/12/2026)
+
+Biên soạn nguyên bản và tích hợp trực tiếp kho nội dung tiếng Đức A1 thật (`a1-bank-v1.0.0`, 100% không sao chép sách bản quyền) vào giao diện học:
+1. **Quy mô thực tế đo được (`node scripts/build-and-qa-a1-bank.mjs` — `0` lỗi QA):**
+   - **300 từ vựng A1 duy nhất** trải đều **15 chủ đề đời sống & Ausbildung** (20 từ/chủ đề), gồm **60 động từ** đầy đủ trợ động từ `haben`/`sein` + `Partizip II` + chia hiện tại, **184 danh từ** đủ `der`/`die`/`das` + số nhiều, **56 tính từ/trạng từ/cụm từ**, kèm ví dụ song ngữ DE–VI cho toàn bộ 300 mục.
+   - **15 bài ngữ pháp A1–A2 hoàn chỉnh** (`Präsens`, `V2`, `Artikel`, `Akkusativ`, `Dativ`, `Possessivartikel`, `Modalverben`, `Trennbare Verben`, `Perfekt`, `Präteritum sein/haben`, `Imperativ`, `Wechselpräpositionen`, `Negation nicht/kein`, `Nebensätze weil/dass/wenn`, `Komparativ & Superlativ`) kèm **150 bài tập có đáp án & giải thích tiếng Việt** (10 bài/chủ điểm).
+   - **300 câu luyện dịch 2 chiều** (**150 `VI → DE`** + **150 `DE → VI`**) liên kết `grammarId` hợp lệ, gợi ý theo hình thái từ.
+2. **Tích hợp UI & Kiểm chứng:** Nối `/packs/a1-bank-v1/` vào `/flashcards` (nút nạp 300 từ + lọc 15 chủ đề), `/grammar` (tự nạp đủ 15 bài / 150 bài tập), `/translation` (chọn chủ đề / toàn bộ 150 câu mỗi hướng). Vitest `30/30 PASS`, Playwright Phase 8.5 `3/3 PASS`. Báo cáo SHA-256 tại [a1-bank-qa-report.md](../reports/content/a1-bank-qa-report.md).
+3. **Ghi nhận trung thực:** Đạt **Automated QA PASS (`0` lỗi)** và sẵn sàng học ngay dưới nguồn `Original-DeutschQuest`; trạng thái duyệt song ngữ thủ công độc lập ghi trung thực `PENDING_OWNER_SPOT_CHECK`.

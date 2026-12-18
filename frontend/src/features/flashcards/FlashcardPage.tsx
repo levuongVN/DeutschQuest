@@ -47,6 +47,12 @@ import {
   type GeneratedExerciseItem,
   type VocabImportPreview,
 } from '@/lib/exerciseGenerator';
+import {
+  importA1Core300VocabIntoDexie,
+  loadA1Topics,
+  type A1TopicMeta,
+  type A1VocabItem,
+} from '@/lib/a1ContentBank';
 
 const FALLBACK_STARTER_WORDS: StudyVocabRecord[] = PROTOTYPE_LEXEMES.slice(0, 5).map((p) => ({
   wordId: p.id,
@@ -119,6 +125,9 @@ export const FlashcardPage: React.FC = () => {
   const [importText, setImportText] = useState('');
   const [importPreview, setImportPreview] = useState<VocabImportPreview | null>(null);
   const [deckNotice, setDeckNotice] = useState<string | null>(null);
+  const [a1Topics, setA1Topics] = useState<A1TopicMeta[]>([]);
+  const [selectedTopicId, setSelectedTopicId] = useState<string>('ALL');
+  const [importingA1, setImportingA1] = useState(false);
 
   const navigate = useNavigate();
   const { setLastSession, announce, commandOpen } = usePrototype();
@@ -162,11 +171,15 @@ export const FlashcardPage: React.FC = () => {
   useEffect(() => {
     let active = true;
     void (async () => {
-      const { decks: loadedDecks, vocabItems: loadedWords } = await ensureStarterPersonalDeck(effectiveUid);
+      const [{ decks: loadedDecks, vocabItems: loadedWords }, topics] = await Promise.all([
+        ensureStarterPersonalDeck(effectiveUid),
+        loadA1Topics(),
+      ]);
       const db = getUserOfflineDb(effectiveUid);
       const allCards = await db.reviewCards.toArray();
       if (!active) return;
 
+      setA1Topics(topics);
       setDecks(loadedDecks);
       const nextWords = loadedWords.length > 0 ? loadedWords : FALLBACK_STARTER_WORDS;
       setVocabItems(nextWords);
@@ -174,13 +187,17 @@ export const FlashcardPage: React.FC = () => {
       for (const c of allCards) map[c.cardId] = c;
       setCardsMap(map);
       if (!sessionInProgressRef.current) {
-        setSessionExercises(buildSessionQueue(nextWords, practiceMode, map));
+        const scoped =
+          selectedTopicId === 'ALL'
+            ? nextWords
+            : nextWords.filter((w) => (w as A1VocabItem).topicId === selectedTopicId);
+        setSessionExercises(buildSessionQueue(scoped.length > 0 ? scoped : nextWords, practiceMode, map));
       }
     })();
     return () => {
       active = false;
     };
-  }, [effectiveUid, refreshTick, practiceMode, buildSessionQueue]);
+  }, [effectiveUid, refreshTick, practiceMode, selectedTopicId, buildSessionQueue]);
 
   const currentEx = sessionExercises[index] ?? null;
   const currentCard: FsrsCardRecord | null = currentEx
@@ -515,11 +532,69 @@ export const FlashcardPage: React.FC = () => {
             <FolderPlus className="h-4 w-4" aria-hidden="true" />
             <span>Bộ thẻ &amp; Nhập/Xuất ({vocabItems.length})</span>
           </button>
+          {vocabItems.length < 300 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={importingA1}
+              data-testid="load-a1-300-btn"
+              onClick={async () => {
+                setImportingA1(true);
+                const count = await importA1Core300VocabIntoDexie(effectiveUid);
+                setImportingA1(false);
+                if (count > 0) {
+                  sessionInProgressRef.current = false;
+                  setIndex(0);
+                  setFlipped(false);
+                  setSessionRecords({});
+                  setDeckNotice(`Đã nạp thành công ${count} từ vựng A1 chuẩn (15 chủ đề · 60 động từ) vào IndexedDB!`);
+                  setRefreshTick((t) => t + 1);
+                }
+              }}
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>{importingA1 ? 'Đang nạp...' : 'Nạp kho 300 từ A1 thật'}</span>
+            </Button>
+          )}
         </div>
       </div>
 
+      {deckNotice && activeTab === 'practice' && (
+        <div role="status" className="rounded-xl border border-[var(--brand-primary)]/40 bg-[var(--brand-primary-soft)] px-4 py-2.5 text-xs font-semibold text-[var(--brand-primary-ink)]">
+          {deckNotice}
+        </div>
+      )}
+
       {activeTab === 'practice' ? (
         <div className="space-y-4">
+          {a1Topics.length > 0 && vocabItems.length >= 20 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="flashcard-topic-select" className="text-xs font-bold text-[var(--text-secondary)]">
+                Lọc chủ đề A1:
+              </label>
+              <select
+                id="flashcard-topic-select"
+                value={selectedTopicId}
+                onChange={(e) => {
+                  sessionInProgressRef.current = false;
+                  setSelectedTopicId(e.target.value);
+                  setIndex(0);
+                  setFlipped(false);
+                  setSessionRecords({});
+                }}
+                data-testid="flashcard-topic-select"
+                className="min-h-[36px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)]"
+              >
+                <option value="ALL">Tất cả ({vocabItems.length} từ)</option>
+                {a1Topics.map((t) => (
+                  <option key={t.topicId} value={t.topicId}>
+                    {t.titleVi}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           {/* Study Mode Picker (honestly disables modes with 0 eligible items) */}
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Chọn chế độ luyện tập">
             {PRACTICE_MODES.map((m) => {

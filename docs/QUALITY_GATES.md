@@ -81,6 +81,13 @@ Tài liệu chung cho QUALITY_GATES và ACCEPTANCE_CRITERIA.
 | `P08-04` Gamification Ledger (XP/Streak/Freeze/Münzen/Fritz Shop) | **PASS** | [RewardsPage.tsx](../frontend/src/features/rewards/RewardsPage.tsx) & `/api/v1/gamification/*`: XP idempotent, Streak Freeze bảo vệ chuỗi khi lỡ 1 ngày, mua đồ nguyên tử chặn số dư âm (`P8-E2E-02`), 0 tiền thật. |
 | `P08-05` Custom Study Session (Pause/Resume bền vững qua reload) & kiểm chứng | **PASS** | Backend `27/27 PASS`, Vitest `30/30 PASS`, Playwright Phase 8 `3/3 PASS` (`P8-E2E-01` giữ trạng thái `Đang tạm dừng` qua reload) + 3 ảnh thật tại [SCREENSHOT_INDEX.md](../reports/ui-phase8/SCREENSHOT_INDEX.md). |
 
+## Gate 8.5 · Real A1 Content Bank & Automated QA (Phase 8.5 · 19/12/2026) — AUTOMATED QA PASS (Pending Owner Spot-Check)
+
+| Tiêu chí Phase 8.5 (`Q01`, `Q02`) | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| 300 từ A1 (60 động từ, 15 chủ đề), 15 bài ngữ pháp / 150 bài tập, 300 câu dịch 2 chiều | **PASS (Automated QA)** | `node scripts/build-and-qa-a1-bank.mjs` (`0` lỗi trùng lặp/link gãy/thiếu mạo từ/XSS) + `manifest.json` SHA-256 + `run-phase85-e2e.mjs` `3/3 PASS`. [a1-bank-qa-report.md](../reports/content/a1-bank-qa-report.md) |
+| Duyệt song ngữ thủ công độc lập trước Production | **PENDING OWNER SPOT-CHECK** | Không giả lập xác nhận người duyệt thứ 3; sẵn sàng học cá nhân ngay dưới nhãn `Original-DeutschQuest`. |
+
 ## Tổng hợp 4 Readiness Gates toàn dự án
 1. **Tool / Pipeline-ready (Gate 1):** **PASS** (Alpha Package-ready; full corpus expansion tách riêng).
 2. **UI-approved (Gate 2 · `P02-04`):** **PASS — OWNER-APPROVED (18/12/2026)**.

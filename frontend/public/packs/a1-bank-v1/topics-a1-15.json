@@ -1,0 +1,92 @@
+[
+  {
+    "topicId": "t01-begruessung",
+    "titleVi": "1. Tự giới thiệu & Chào hỏi",
+    "titleDe": "Vorstellung & Begrüßung",
+    "kapitelId": "a1-1-kapitel-1"
+  },
+  {
+    "topicId": "t02-familie",
+    "titleVi": "2. Gia đình & Bạn bè",
+    "titleDe": "Familie & Freunde",
+    "kapitelId": "a1-1-kapitel-2"
+  },
+  {
+    "topicId": "t03-essen",
+    "titleVi": "3. Ăn uống & Siêu thị",
+    "titleDe": "Essen, Trinken & Einkaufen",
+    "kapitelId": "a1-1-kapitel-3"
+  },
+  {
+    "topicId": "t04-wohnen",
+    "titleVi": "4. Nhà cửa & Thuê phòng",
+    "titleDe": "Wohnen & Möbel",
+    "kapitelId": "a1-1-kapitel-4"
+  },
+  {
+    "topicId": "t05-alltag",
+    "titleVi": "5. Sinh hoạt hằng ngày & Thời gian",
+    "titleDe": "Tagesablauf & Uhrzeit",
+    "kapitelId": "a1-1-kapitel-5"
+  },
+  {
+    "topicId": "t06-verkehr",
+    "titleVi": "6. Giao thông & Chỉ đường",
+    "titleDe": "Verkehr & Orientierung",
+    "kapitelId": "a1-1-kapitel-6"
+  },
+  {
+    "topicId": "t07-arbeit",
+    "titleVi": "7. Nghề nghiệp & Du học nghề Ausbildung",
+    "titleDe": "Beruf & Ausbildung",
+    "kapitelId": "a1-2-kapitel-7"
+  },
+  {
+    "topicId": "t08-gesundheit",
+    "titleVi": "8. Sức khỏe & Khám bác sĩ",
+    "titleDe": "Gesundheit & Körper",
+    "kapitelId": "a1-2-kapitel-8"
+  },
+  {
+    "topicId": "t09-freizeit",
+    "titleVi": "9. Giải trí, Sở thích & Thể thao",
+    "titleDe": "Freizeit & Hobbys",
+    "kapitelId": "a1-2-kapitel-9"
+  },
+  {
+    "topicId": "t10-wetter",
+    "titleVi": "10. Thời tiết & Bốn mùa",
+    "titleDe": "Wetter & Jahreszeiten",
+    "kapitelId": "a1-2-kapitel-10"
+  },
+  {
+    "topicId": "t11-kleidung",
+    "titleVi": "11. Quần áo & Mua sắm",
+    "titleDe": "Kleidung & Farben",
+    "kapitelId": "a1-2-kapitel-11"
+  },
+  {
+    "topicId": "t12-schule",
+    "titleVi": "12. Trường lớp & Học tiếng Đức",
+    "titleDe": "Schule & Lernen",
+    "kapitelId": "a1-2-kapitel-12"
+  },
+  {
+    "topicId": "t13-stadt",
+    "titleVi": "13. Thành phố & Dịch vụ hành chính",
+    "titleDe": "Stadt, Behörde & Bank",
+    "kapitelId": "a1-2-kapitel-12"
+  },
+  {
+    "topicId": "t14-reisen",
+    "titleVi": "14. Du lịch, Khách sạn & Kỳ nghỉ",
+    "titleDe": "Reisen & Urlaub",
+    "kapitelId": "a1-2-kapitel-12"
+  },
+  {
+    "topicId": "t15-kommunikation",
+    "titleVi": "15. Giao tiếp, Cảm xúc & Công nghệ",
+    "titleDe": "Kommunikation & Gefühle",
+    "kapitelId": "a1-2-kapitel-12"
+  }
+]

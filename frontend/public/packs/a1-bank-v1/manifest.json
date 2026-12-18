@@ -1,0 +1,42 @@
+{
+  "packId": "deutschquest-a1-bank",
+  "version": "1.0.0",
+  "generatedAtUtc": "2026-12-19T00:00:00Z",
+  "license": "Original-DeutschQuest",
+  "automatedQaPassed": true,
+  "ownerHumanReviewCompleted": false,
+  "counts": {
+    "topics": 15,
+    "vocabTotal": 300,
+    "verbs": 60,
+    "nouns": 184,
+    "adjectivesAndOthers": 56,
+    "grammarLessons": 15,
+    "grammarExercises": 150,
+    "translationsTotal": 300,
+    "translationsViToDe": 150,
+    "translationsDeToVi": 150
+  },
+  "files": [
+    {
+      "filename": "topics-a1-15.json",
+      "bytes": 2506,
+      "sha256": "eb1e746762167350bce5de9f11db5c120ae3384dc03a437695ac84fad0fbd3b8"
+    },
+    {
+      "filename": "vocab-a1-300.json",
+      "bytes": 216229,
+      "sha256": "10cb12c17298070d92f901b1acee4ad97dce7e05999723da0aed1c9b58c328ae"
+    },
+    {
+      "filename": "grammar-a1-15.json",
+      "bytes": 85186,
+      "sha256": "ba3bb4dbbcd9ab8fa7a2d13b095fc71735571bac00d8ad4163eea4ad51d4779d"
+    },
+    {
+      "filename": "translations-a1-300.json",
+      "bytes": 244182,
+      "sha256": "be2ede3520949971dd8e47c04c5e3b065b5a2872c141a775b883546a5690bb13"
+    }
+  ]
+}

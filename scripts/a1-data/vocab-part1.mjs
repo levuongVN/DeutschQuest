@@ -1,0 +1,127 @@
+// Topics 1-5: 100 real A1 German-Vietnamese vocabulary entries (including 20 verbs)
+// Format compact helpers -> expanded to full schema by build-and-qa-a1-bank.mjs
+// n(topic, lemma, article, plural, meaningVi, exampleDe, exampleVi)
+// v(topic, lemma, auxiliary, partizipII, praesens3, meaningVi, exampleDe, exampleVi)
+// a(topic, lemma, pos, meaningVi, exampleDe, exampleVi)
+
+const n = (topicId, lemma, article, plural, meaningVi, exampleDe, exampleVi) => ({
+  topicId, pos: 'noun', lemma, article, plural, meaningVi, exampleDe, exampleVi,
+});
+const v = (topicId, lemma, auxiliary, partizipII, praesens3, meaningVi, exampleDe, exampleVi) => ({
+  topicId, pos: 'verb', lemma, article: null, plural: null, auxiliary, partizipII, praesens3, meaningVi, exampleDe, exampleVi,
+});
+const a = (topicId, lemma, pos, meaningVi, exampleDe, exampleVi) => ({
+  topicId, pos, lemma, article: null, plural: null, meaningVi, exampleDe, exampleVi,
+});
+
+export const VOCAB_PART_1 = [
+  // ===== Topic 1: Tự giới thiệu & Chào hỏi (t01-begruessung) — 20 words (4 verbs) =====
+  v('t01-begruessung', 'heißen', 'haben', 'geheißen', 'heißt', 'tên là', 'Ich heiße Minh und komme aus Vietnam.', 'Tôi tên là Minh và đến từ Việt Nam.'),
+  v('t01-begruessung', 'kommen', 'sein', 'gekommen', 'kommt', 'đến, xuất thân từ', 'Woher kommen Sie?', 'Ngài đến từ đâu ạ?'),
+  v('t01-begruessung', 'wohnen', 'haben', 'gewohnt', 'wohnt', 'sống, cư trú', 'Ich wohne jetzt in Frankfurt.', 'Bây giờ tôi sống ở Frankfurt.'),
+  v('t01-begruessung', 'sprechen', 'haben', 'gesprochen', 'spricht', 'nói (ngôn ngữ)', 'Er spricht Vietnamesisch und Deutsch.', 'Anh ấy nói tiếng Việt và tiếng Đức.'),
+  n('t01-begruessung', 'Name', 'der', 'Namen', 'tên', 'Mein Name ist Lan.', 'Tên tôi là Lan.'),
+  n('t01-begruessung', 'Vorname', 'der', 'Vornamen', 'tên riêng', 'Wie ist Ihr Vorname?', 'Tên riêng của ngài là gì?'),
+  n('t01-begruessung', 'Nachname', 'der', 'Nachnamen', 'họ', 'Mein Nachname ist Nguyen.', 'Họ của tôi là Nguyễn.'),
+  n('t01-begruessung', 'Land', 'das', 'Länder', 'đất nước, quốc gia', 'Deutschland ist ein schönes Land.', 'Đức là một đất nước đẹp.'),
+  n('t01-begruessung', 'Sprache', 'die', 'Sprachen', 'ngôn ngữ', 'Welche Sprachen sprechen Sie?', 'Bạn nói những ngôn ngữ nào?'),
+  n('t01-begruessung', 'Adresse', 'die', 'Adressen', 'địa chỉ', 'Schreiben Sie bitte Ihre Adresse auf.', 'Vui lòng viết địa chỉ của bạn ra.'),
+  n('t01-begruessung', 'Telefonnummer', 'die', 'Telefonnummern', 'số điện thoại', 'Wie ist deine Telefonnummer?', 'Số điện thoại của bạn là gì?'),
+  n('t01-begruessung', 'Alter', 'das', 'Alter', 'tuổi tác', 'Das Alter spielt beim Lernen keine Rolle.', 'Tuổi tác không quan trọng khi học.'),
+  n('t01-begruessung', 'Heimat', 'die', 'Heimaten', 'quê hương', 'Vietnam ist meine Heimat.', 'Việt Nam là quê hương của tôi.'),
+  n('t01-begruessung', 'Herr', 'der', 'Herren', 'ông, ngài', 'Guten Tag, Herr Weber!', 'Chào buổi trưa, ông Weber!'),
+  n('t01-begruessung', 'Frau', 'die', 'Frauen', 'bà, cô, phụ nữ', 'Frau Müller ist unsere Lehrerin.', 'Cô Müller là giáo viên của chúng tôi.'),
+  a('t01-begruessung', 'hallo', 'phrase', 'xin chào (thân mật)', 'Hallo, wie geht es dir?', 'Xin chào, bạn khỏe không?'),
+  a('t01-begruessung', 'tschüss', 'phrase', 'tạm biệt (thân mật)', 'Tschüss, bis morgen!', 'Tạm biệt, hẹn gặp ngày mai!'),
+  a('t01-begruessung', 'bitte', 'phrase', 'làm ơn / không có gì', 'Ein Wasser, bitte!', 'Làm ơn cho một ly nước!'),
+  a('t01-begruessung', 'danke', 'phrase', 'cảm ơn', 'Vielen Dank für deine Hilfe!', 'Cảm ơn rất nhiều vì sự giúp đỡ của bạn!'),
+  a('t01-begruessung', 'willkommen', 'adj', 'chào mừng', 'Herzlich willkommen in Deutschland!', 'Nhiệt liệt chào mừng đến với nước Đức!'),
+
+  // ===== Topic 2: Gia đình & Bạn bè (t02-familie) — 20 words (4 verbs) =====
+  v('t02-familie', 'lieben', 'haben', 'geliebt', 'liebt', 'yêu thương', 'Ich liebe meine Familie sehr.', 'Tôi rất yêu gia đình mình.'),
+  v('t02-familie', 'besuchen', 'haben', 'besucht', 'besucht', 'đến thăm', 'Am Wochenende besuche ich meine Großeltern.', 'Cuối tuần tôi đi thăm ông bà.'),
+  v('t02-familie', 'heiraten', 'haben', 'geheiratet', 'heiratet', 'kết hôn', 'Meine Schwester heiratet im Juni.', 'Chị gái tôi kết hôn vào tháng Sáu.'),
+  v('t02-familie', 'helfen', 'haben', 'geholfen', 'hilft', 'giúp đỡ (+ Dativ)', 'Mein Bruder hilft mir oft.', 'Anh trai tôi thường giúp tôi.'),
+  n('t02-familie', 'Familie', 'die', 'Familien', 'gia đình', 'Meine Familie lebt in Hanoi.', 'Gia đình tôi sống ở Hà Nội.'),
+  n('t02-familie', 'Eltern', 'die', 'Eltern', 'bố mẹ (số nhiều)', 'Meine Eltern sind sehr freundlich.', 'Bố mẹ tôi rất thân thiện.'),
+  n('t02-familie', 'Mutter', 'die', 'Mütter', 'mẹ', 'Meine Mutter kocht wunderbar.', 'Mẹ tôi nấu ăn rất ngon.'),
+  n('t02-familie', 'Vater', 'der', 'Väter', 'bố, cha', 'Mein Vater arbeitet als Ingenieur.', 'Bố tôi làm kỹ sư.'),
+  n('t02-familie', 'Kind', 'das', 'Kinder', 'đứa trẻ, con cái', 'Die Kinder spielen im Park.', 'Lũ trẻ đang chơi trong công viên.'),
+  n('t02-familie', 'Bruder', 'der', 'Brüder', 'anh/em trai', 'Ich habe einen jüngeren Bruder.', 'Tôi có một người em trai.'),
+  n('t02-familie', 'Schwester', 'die', 'Schwestern', 'chị/em gái', 'Meine Schwester studiert Medizin.', 'Chị gái tôi học ngành y.'),
+  n('t02-familie', 'Großmutter', 'die', 'Großmütter', 'bà nội/ngoại', 'Meine Großmutter ist 75 Jahre alt.', 'Bà tôi 75 tuổi.'),
+  n('t02-familie', 'Großvater', 'der', 'Großväter', 'ông nội/ngoại', 'Mein Großvater liest gern Zeitung.', 'Ông tôi thích đọc báo.'),
+  n('t02-familie', 'Freund', 'der', 'Freunde', 'bạn (nam), bạn trai', 'Er ist mein bester Freund.', 'Anh ấy là bạn thân nhất của tôi.'),
+  n('t02-familie', 'Freundin', 'die', 'Freundinnen', 'bạn (nữ), bạn gái', 'Meine Freundin lernt auch Deutsch.', 'Bạn gái tôi cũng đang học tiếng Đức.'),
+  n('t02-familie', 'Ehemann', 'der', 'Ehemänner', 'chồng', 'Ihr Ehemann arbeitet in München.', 'Chồng cô ấy làm việc ở München.'),
+  n('t02-familie', 'Ehefrau', 'die', 'Ehefrauen', 'vợ', 'Seine Ehefrau kommt aus Österreich.', 'Vợ anh ấy đến từ Áo.'),
+  a('t02-familie', 'verheiratet', 'adj', 'đã kết hôn', 'Sind Sie verheiratet oder ledig?', 'Bạn đã kết hôn hay còn độc thân?'),
+  a('t02-familie', 'ledig', 'adj', 'độc thân', 'Ich bin noch ledig.', 'Tôi vẫn còn độc thân.'),
+  a('t02-familie', 'freundlich', 'adj', 'thân thiện', 'Unsere Nachbarn sind sehr freundlich.', 'Hàng xóm của chúng tôi rất thân thiện.'),
+
+  // ===== Topic 3: Ăn uống & Siêu thị (t03-essen) — 20 words (4 verbs) =====
+  v('t03-essen', 'essen', 'haben', 'gegessen', 'isst', 'ăn', 'Was isst du gern zum Frühstück?', 'Bạn thích ăn gì cho bữa sáng?'),
+  v('t03-essen', 'trinken', 'haben', 'getrunken', 'trinkt', 'uống', 'Ich trinke morgens gern Kaffee.', 'Buổi sáng tôi thích uống cà phê.'),
+  v('t03-essen', 'kochen', 'haben', 'gekocht', 'kocht', 'nấu ăn', 'Heute Abend koche ich Phở.', 'Tối nay tôi nấu phở.'),
+  v('t03-essen', 'kaufen', 'haben', 'gekauft', 'kauft', 'mua', 'Wir kaufen frisches Gemüse im Supermarkt.', 'Chúng tôi mua rau tươi ở siêu thị.'),
+  n('t03-essen', 'Brot', 'das', 'Brote', 'bánh mì', 'In Deutschland gibt es viele Sorten Brot.', 'Ở Đức có rất nhiều loại bánh mì.'),
+  n('t03-essen', 'Wasser', 'das', 'Wässer', 'nước', 'Ich möchte ein Glas Wasser ohne Kohlensäure.', 'Tôi muốn một ly nước lọc không ga.'),
+  n('t03-essen', 'Kaffee', 'der', 'Kaffees', 'cà phê', 'Der Kaffee schmeckt sehr gut.', 'Cà phê rất ngon.'),
+  n('t03-essen', 'Milch', 'die', 'Milch', 'sữa', 'Trinkst du Kaffee mit Milch?', 'Bạn có uống cà phê với sữa không?'),
+  n('t03-essen', 'Apfel', 'der', 'Äpfel', 'quả táo', 'Der Apfel ist frisch und süß.', 'Quả táo tươi và ngọt.'),
+  n('t03-essen', 'Gemüse', 'das', 'Gemüse', 'rau củ', 'Gemüse ist sehr gesund.', 'Rau củ rất tốt cho sức khỏe.'),
+  n('t03-essen', 'Fleisch', 'das', 'Fleisch', 'thịt', 'Er isst wenig Fleisch.', 'Anh ấy ăn ít thịt.'),
+  n('t03-essen', 'Reis', 'der', 'Reis', 'gạo, cơm', 'In Vietnam essen wir täglich Reis.', 'Ở Việt Nam chúng tôi ăn cơm hằng ngày.'),
+  n('t03-essen', 'Suppe', 'die', 'Suppen', 'súp, canh', 'Die Suppe ist noch sehr heiß.', 'Món súp vẫn còn rất nóng.'),
+  n('t03-essen', 'Frühstück', 'das', 'Frühstücke', 'bữa sáng', 'Das Frühstück beginnt um sieben Uhr.', 'Bữa sáng bắt đầu lúc bảy giờ.'),
+  n('t03-essen', 'Supermarkt', 'der', 'Supermärkte', 'siêu thị', 'Der Supermarkt schließt um 20 Uhr.', 'Siêu thị đóng cửa lúc 20 giờ.'),
+  n('t03-essen', 'Rechnung', 'die', 'Rechnungen', 'hóa đơn', 'Die Rechnung, bitte!', 'Làm ơn cho tôi hóa đơn!'),
+  n('t03-essen', 'Hunger', 'der', 'Hunger', 'cơn đói', 'Ich habe großen Hunger.', 'Tôi rất đói.'),
+  a('t03-essen', 'lecker', 'adj', 'ngon miệng', 'Das Essen ist wirklich lecker!', 'Đồ ăn thực sự rất ngon!'),
+  a('t03-essen', 'frisch', 'adj', 'tươi mới', 'Das Obst auf dem Markt ist frisch.', 'Trái cây ở chợ rất tươi.'),
+  a('t03-essen', 'günstig', 'adj', 'giá phải chăng, rẻ', 'Dieser Laden ist sehr günstig.', 'Cửa hàng này giá rất phải chăng.'),
+
+  // ===== Topic 4: Nhà cửa & Thuê phòng (t04-wohnen) — 20 words (4 verbs) =====
+  v('t04-wohnen', 'mieten', 'haben', 'gemietet', 'mietet', 'thuê (nhà/phòng)', 'Ich miete ein Zimmer in einer WG.', 'Tôi thuê một phòng trong nhà ở ghép.'),
+  v('t04-wohnen', 'suchen', 'haben', 'gesucht', 'sucht', 'tìm kiếm', 'Wir suchen eine kleine Wohnung.', 'Chúng tôi đang tìm một căn hộ nhỏ.'),
+  v('t04-wohnen', 'putzen', 'haben', 'geputzt', 'putzt', 'lau dọn, vệ sinh', 'Am Samstag putze ich das Bad.', 'Thứ Bảy tôi dọn phòng tắm.'),
+  v('t04-wohnen', 'bezahlen', 'haben', 'bezahlt', 'bezahlt', 'thanh toán, trả tiền', 'Ich bezahle die Miete am Ersten.', 'Tôi trả tiền thuê nhà vào mùng một.'),
+  n('t04-wohnen', 'Wohnung', 'die', 'Wohnungen', 'căn hộ', 'Die Wohnung hat zwei Zimmer und einen Balkon.', 'Căn hộ có hai phòng và một ban công.'),
+  n('t04-wohnen', 'Haus', 'das', 'Häuser', 'ngôi nhà', 'Das Haus liegt in einer ruhigen Straße.', 'Ngôi nhà nằm trên một con phố yên tĩnh.'),
+  n('t04-wohnen', 'Zimmer', 'das', 'Zimmer', 'căn phòng', 'Mein Zimmer ist hell und gemütlich.', 'Phòng của tôi sáng sủa và ấm cúng.'),
+  n('t04-wohnen', 'Küche', 'die', 'Küchen', 'nhà bếp', 'Die Küche ist modern eingerichtet.', 'Nhà bếp được trang bị hiện đại.'),
+  n('t04-wohnen', 'Bad', 'das', 'Bäder', 'phòng tắm', 'Das Bad hat eine Dusche.', 'Phòng tắm có vòi sen.'),
+  n('t04-wohnen', 'Balkon', 'der', 'Balkone', 'ban công', 'Auf dem Balkon stehen Blumen.', 'Trên ban công có đặt hoa.'),
+  n('t04-wohnen', 'Miete', 'die', 'Mieten', 'tiền thuê nhà', 'Die Warmmiete beträgt 550 Euro.', 'Tiền thuê nhà bao gồm phụ phí là 550 Euro.'),
+  n('t04-wohnen', 'Tisch', 'der', 'Tische', 'cái bàn', 'Das Buch liegt auf dem Tisch.', 'Quyển sách nằm trên bàn.'),
+  n('t04-wohnen', 'Stuhl', 'der', 'Stühle', 'cái ghế', 'Hier steht ein freier Stuhl.', 'Ở đây có một chiếc ghế trống.'),
+  n('t04-wohnen', 'Bett', 'das', 'Betten', 'cái giường', 'Das Bett ist sehr bequem.', 'Chiếc giường rất êm ái.'),
+  n('t04-wohnen', 'Schrank', 'der', 'Schränke', 'cái tủ', 'Meine Jacke hängt im Schrank.', 'Áo khoác của tôi treo trong tủ.'),
+  n('t04-wohnen', 'Schlüssel', 'der', 'Schlüssel', 'chìa khóa', 'Wo ist mein Wohnungsschlüssel?', 'Chìa khóa căn hộ của tôi ở đâu rồi?'),
+  n('t04-wohnen', 'Nachbar', 'der', 'Nachbarn', 'hàng xóm', 'Mein Nachbar hilft mir beim Umzug.', 'Hàng xóm giúp tôi chuyển nhà.'),
+  a('t04-wohnen', 'groß', 'adj', 'lớn, rộng', 'Das Wohnzimmer ist sehr groß.', 'Phòng khách rất rộng.'),
+  a('t04-wohnen', 'klein', 'adj', 'nhỏ', 'Die Küche ist klein, aber praktisch.', 'Nhà bếp nhỏ nhưng tiện dụng.'),
+  a('t04-wohnen', 'ruhig', 'adj', 'yên tĩnh', 'Ich mag ruhige Wohngegenden.', 'Tôi thích những khu dân cư yên tĩnh.'),
+
+  // ===== Topic 5: Sinh hoạt hằng ngày & Thời gian (t05-alltag) — 20 words (4 verbs) =====
+  v('t05-alltag', 'aufstehen', 'sein', 'aufgestanden', 'steht auf', 'thức dậy', 'Ich stehe jeden Tag um sechs Uhr auf.', 'Mỗi ngày tôi thức dậy lúc sáu giờ.'),
+  v('t05-alltag', 'schlafen', 'haben', 'geschlafen', 'schläft', 'ngủ', 'Ich schlafe acht Stunden pro Nacht.', 'Tôi ngủ tám tiếng mỗi đêm.'),
+  v('t05-alltag', 'beginnen', 'haben', 'begonnen', 'beginnt', 'bắt đầu', 'Der Deutschkurs beginnt um neun Uhr.', 'Khóa học tiếng Đức bắt đầu lúc chín giờ.'),
+  v('t05-alltag', 'aufhören', 'haben', 'aufgehört', 'hört auf', 'kết thúc, dừng lại', 'Wann hörst du heute mit der Arbeit auf?', 'Hôm nay mấy giờ bạn tan làm?'),
+  n('t05-alltag', 'Tag', 'der', 'Tage', 'ngày', 'Eine Woche hat sieben Tage.', 'Một tuần có bảy ngày.'),
+  n('t05-alltag', 'Woche', 'die', 'Wochen', 'tuần', 'Nächste Woche habe ich eine Prüfung.', 'Tuần tới tôi có một kỳ thi.'),
+  n('t05-alltag', 'Monat', 'der', 'Monate', 'tháng', 'Im nächsten Monat fliege ich nach Deutschland.', 'Tháng tới tôi bay sang Đức.'),
+  n('t05-alltag', 'Jahr', 'das', 'Jahre', 'năm', 'Die Ausbildung dauert drei Jahre.', 'Chương trình học nghề kéo dài ba năm.'),
+  n('t05-alltag', 'Uhr', 'die', 'Uhren', 'đồng hồ, giờ', 'Wie spät ist es? Es ist acht Uhr.', 'Mấy giờ rồi? Bây giờ là tám giờ.'),
+  n('t05-alltag', 'Stunde', 'die', 'Stunden', 'tiếng đồng hồ', 'Ich lerne zwei Stunden am Tag.', 'Tôi học hai tiếng mỗi ngày.'),
+  n('t05-alltag', 'Minute', 'die', 'Minuten', 'phút', 'Der Bus kommt in fünf Minuten.', 'Xe buýt sẽ đến trong năm phút nữa.'),
+  n('t05-alltag', 'Morgen', 'der', 'Morgen', 'buổi sáng', 'Am Morgen trinke ich Tee.', 'Buổi sáng tôi uống trà.'),
+  n('t05-alltag', 'Abend', 'der', 'Abende', 'buổi tối', 'Am Abend wiederhole ich Vokabeln.', 'Buổi tối tôi ôn lại từ vựng.'),
+  n('t05-alltag', 'Nacht', 'die', 'Nächte', 'ban đêm', 'Gute Nacht und schlaf gut!', 'Chúc ngủ ngon!'),
+  n('t05-alltag', 'Wochenende', 'das', 'Wochenenden', 'cuối tuần', 'Was machst du am Wochenende?', 'Cuối tuần bạn làm gì?'),
+  n('t05-alltag', 'Termin', 'der', 'Termine', 'lịch hẹn', 'Ich habe morgen einen wichtigen Termin.', 'Ngày mai tôi có một lịch hẹn quan trọng.'),
+  a('t05-alltag', 'heute', 'adv', 'hôm nay', 'Heute ist Montag.', 'Hôm nay là thứ Hai.'),
+  a('t05-alltag', 'morgen', 'adv', 'ngày mai', 'Morgen fängt der Kurs an.', 'Ngày mai khóa học bắt đầu.'),
+  a('t05-alltag', 'gestern', 'adv', 'hôm qua', 'Gestern war ich sehr müde.', 'Hôm qua tôi rất mệt.'),
+  a('t05-alltag', 'pünktlich', 'adj', 'đúng giờ', 'In Deutschland ist es wichtig, pünktlich zu sein.', 'Ở Đức việc đúng giờ rất quan trọng.'),
+];

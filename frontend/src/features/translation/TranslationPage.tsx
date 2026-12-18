@@ -41,6 +41,12 @@ import {
   type TranslationBankItem,
 } from '@/lib/translationEngine';
 import { deutschQuestApi } from '@/lib/apiClient';
+import {
+  loadA1Topics,
+  loadA1Translations300,
+  type A1TopicMeta,
+  type A1TranslationItem,
+} from '@/lib/a1ContentBank';
 
 const UMLAUT_CHARS = ['ä', 'ö', 'ü', 'Ä', 'Ö', 'Ü', 'ß'] as const;
 
@@ -73,6 +79,9 @@ export const TranslationPage: React.FC = () => {
   const retryItemParam = searchParams.get('item');
 
   const [direction, setDirection] = useState<TranslationDirection>('ViToDe');
+  const [selectedTopicId, setSelectedTopicId] = useState<string>('STARTER');
+  const [a1Topics, setA1Topics] = useState<A1TopicMeta[]>([]);
+  const [a1Translations, setA1Translations] = useState<A1TranslationItem[]>([]);
   const [itemIndex, setItemIndex] = useState(0);
   const [draft, setDraft] = useState('');
   const [hintStep, setHintStep] = useState(0);
@@ -97,10 +106,27 @@ export const TranslationPage: React.FC = () => {
   const { profile, authStatus } = useAuthSyncStore();
   const effectiveUid = profile?.uid ?? 'guest-local';
 
-  const bank = useMemo(
-    () => (direction === 'ViToDe' ? VI_TO_DE_BANK : STARTER_DE_TO_VI_ITEMS),
-    [direction],
-  );
+  useEffect(() => {
+    let active = true;
+    void Promise.all([loadA1Topics(), loadA1Translations300()]).then(([topics, trs]) => {
+      if (!active) return;
+      setA1Topics(topics);
+      setA1Translations(trs);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const bank = useMemo(() => {
+    if (selectedTopicId === 'STARTER' || a1Translations.length === 0) {
+      return direction === 'ViToDe' ? VI_TO_DE_BANK : STARTER_DE_TO_VI_ITEMS;
+    }
+    const dirFiltered = a1Translations.filter((t) => t.direction === direction);
+    if (selectedTopicId === 'ALL_A1') return dirFiltered;
+    const byTopic = dirFiltered.filter((t) => t.topicId === selectedTopicId);
+    return byTopic.length > 0 ? byTopic : dirFiltered;
+  }, [direction, selectedTopicId, a1Translations]);
 
   // Support jumping directly to a retry item from Mistake Book
   useEffect(() => {
@@ -358,6 +384,32 @@ export const TranslationPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {a1Topics.length > 0 && (
+            <select
+              aria-label="Chọn bộ câu luyện dịch"
+              value={selectedTopicId}
+              data-testid="translation-topic-select"
+              onChange={(e) => {
+                setSelectedTopicId(e.target.value);
+                setItemIndex(0);
+                setDraft('');
+                setHintStep(0);
+                setOutcome('idle');
+                setLastGrade(null);
+                setAiFeedback(null);
+                setResultsById({});
+              }}
+              className="min-h-[36px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)]"
+            >
+              <option value="STARTER">Bài khởi đầu (3 câu)</option>
+              <option value="ALL_A1">Toàn bộ kho A1 (150 câu/hướng)</option>
+              {a1Topics.map((t) => (
+                <option key={t.topicId} value={t.topicId}>
+                  {t.titleVi}
+                </option>
+              ))}
+            </select>
+          )}
           <Button
             variant="secondary"
             size="sm"

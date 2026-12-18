@@ -98,3 +98,10 @@
 | P08-03 / L06,L07 | `DashboardPage` & `LearningMapPage` nối tiến độ thật từ Dexie v6, chọn chặng tự do 0 khóa ép buộc (`P8-E2E-03`). [LearningMapPage.tsx](../frontend/src/features/map/LearningMapPage.tsx) | **DONE & VERIFIED** |
 | P08-04 / L08 | `GamificationLedger` + `/rewards` (XP idempotent, Streak Freeze, Münzen ảo, cửa hàng trang phục Cáo Fritz mua nguyên tử chặn số dư âm, `P8-E2E-02`). [RewardsPage.tsx](../frontend/src/features/rewards/RewardsPage.tsx) | **DONE & VERIFIED** |
 | P08-05 / L05 | Custom Study Session lưu Dexie v6 tạm dừng/tiếp tục bền vững qua reload (`P8-E2E-01`), tổng kiểm chứng Backend `27/27`, Vitest `30/30`, Playwright `3/3`. [SCREENSHOT_INDEX.md](../reports/ui-phase8/SCREENSHOT_INDEX.md) | **DONE & VERIFIED** |
+
+## Phase 8.5 · Real A1 Content Bank Production & Automated QA (Automated QA PASS · Owner Spot-check Pending)
+
+| ID | Tiêu chí và bằng chứng | Trạng thái |
+|---|---|---|
+| P085-01..04 / Q01,Q02 | Biên soạn nguyên bản **300 từ A1** (**60 động từ**, 184 danh từ, 56 tính từ/khác; **15 chủ đề**), **15 bài ngữ pháp / 150 bài tập**, **300 câu dịch 2 chiều** (150 VI→DE + 150 DE→VI); QA tự động `0` lỗi, SHA-256 manifest, tích hợp trực tiếp `/flashcards`, `/grammar`, `/translation` (`P85-E2E-01..03` PASS). [a1-bank-qa-report.md](../reports/content/a1-bank-qa-report.md) | **DONE (Automated QA PASS)** |
+| P085-05 / Q01 | Xác nhận rà soát song ngữ thủ công của chủ dự án cho cổng phát hành Production chính thức. | **PENDING OWNER SPOT-CHECK** |

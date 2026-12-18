@@ -26,6 +26,7 @@ import {
   ensureStarterGrammarLessons,
   saveGrammarProgressOffline,
 } from '@/lib/contentService';
+import { importA1Grammar15IntoDexie } from '@/lib/a1ContentBank';
 import { SafeMarkdown } from '@/lib/safeMarkdown';
 import { findKapitelLabel } from '@/lib/curriculumCatalog';
 
@@ -79,12 +80,15 @@ export const GrammarPage: React.FC = () => {
   useEffect(() => {
     let active = true;
     void (async () => {
-      const loaded = await ensureStarterGrammarLessons(effectiveUid);
+      let loaded = await ensureStarterGrammarLessons(effectiveUid);
+      if (loaded.length < 15) {
+        const enriched = await importA1Grammar15IntoDexie(effectiveUid);
+        if (enriched.length > loaded.length) loaded = enriched;
+      }
       const db = getUserOfflineDb(effectiveUid);
       const allProgress = await db.grammarProgress.toArray();
       if (!active) return;
 
-      // In Grammar Library, show Published lessons (and user's own drafts clearly badged)
       setLessons(loaded.length > 0 ? loaded : FALLBACK_LESSONS);
       const map: Record<string, GrammarProgressRecord> = {};
       for (const p of allProgress) map[p.lessonId] = p;

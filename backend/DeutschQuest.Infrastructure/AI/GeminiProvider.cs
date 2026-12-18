@@ -44,7 +44,10 @@ public sealed class GeminiProvider(HttpClient httpClient, IOptions<GeminiOptions
         }
 
         var baseUrl = _options.BaseUrl.TrimEnd('/');
-        var endpoint = $"{baseUrl}/models/{Uri.EscapeDataString(ModelName)}:generateContent";
+        var candidateModels = new[] { ModelName, "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-flash-lite-latest" }
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(3)
+            .ToArray();
 
         var payload = new
         {
@@ -73,8 +76,11 @@ public sealed class GeminiProvider(HttpClient httpClient, IOptions<GeminiOptions
 
         try
         {
-            for (var attempt = 0; attempt < 2; attempt++)
+            for (var attempt = 0; attempt < candidateModels.Length; attempt++)
             {
+                var model = candidateModels[attempt];
+                var endpoint = $"{baseUrl}/models/{Uri.EscapeDataString(model)}:generateContent";
+
                 using var req = new HttpRequestMessage(HttpMethod.Post, endpoint)
                 {
                     Content = JsonContent.Create(payload)
@@ -87,10 +93,10 @@ public sealed class GeminiProvider(HttpClient httpClient, IOptions<GeminiOptions
                 if (!resp.IsSuccessStatusCode)
                 {
                     var status = (int)resp.StatusCode;
-                    // Bounded single retry on transient Gemini Free Tier 503 burst
-                    if (status == 503 && attempt == 0)
+                    // Automatic Free-Tier model failover on transient 503/404 capacity blips (0 VND, no paid fallback)
+                    if ((status == 503 || status == 404) && attempt < candidateModels.Length - 1)
                     {
-                        await Task.Delay(700, timeoutCts.Token);
+                        await Task.Delay(350, timeoutCts.Token);
                         continue;
                     }
                     var code = status == 429 ? "AI_RATE_LIMITED" : status == 403 ? "AI_FORBIDDEN" : "AI_HTTP_ERROR";

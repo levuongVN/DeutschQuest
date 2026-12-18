@@ -136,7 +136,7 @@ public sealed class PackageExporter
 
             var manifest = new PackageManifest
             {
-                SchemaVersion = "1.0.0",
+                SchemaVersion = "1.1.0",
                 DatasetVersion = datasetVersion,
                 LicenseGroup = groupName,
                 Sources = attributions,
@@ -149,7 +149,7 @@ public sealed class PackageExporter
                     ["reviewedCoreEntries"] = lexemes.Count(l => l.Layer == "core" && l.ReviewStatus == ReviewStatus.Published)
                 },
                 Shards = shards.OrderBy(s => s.Path, StringComparer.Ordinal).ToList(),
-                PreviousVersionMigrationMap = new Dictionary<string, string>(StringComparer.Ordinal),
+                PreviousVersionMigrationMap = staging.LoadIdMigrations(),
                 CanonicalContentSha256 = canonicalContentSha
             };
 
@@ -182,12 +182,19 @@ public sealed class PackageExporter
             return (false, errors);
         }
 
+        if (!File.Exists(Path.Combine(packDir, "LICENSE_NOTICES.md")))
+        {
+            errors.Add($"Thiếu LICENSE_NOTICES.md tại '{packDir}'.");
+        }
+
         var manifest = JsonSerializer.Deserialize<PackageManifest>(File.ReadAllText(manifestPath), CanonicalJson.ReadOptions);
         if (manifest is null)
         {
             errors.Add("Không thể parse manifest.json.");
             return (false, errors);
         }
+
+        var verifiedHashes = new List<(string Path, string Sha)>();
 
         foreach (var shard in manifest.Shards)
         {
@@ -205,7 +212,7 @@ public sealed class PackageExporter
             }
             if (actualBytes != shard.CompressedBytes)
             {
-                errors.Add($"Kích thước shard '{shard.Path}' không khớp: manifest={shard.CompressedBytes}, thực tế={actualBytes}.");
+                errors.Add($"Kích thước nén shard '{shard.Path}' không khớp: manifest={shard.CompressedBytes}, thực tế={actualBytes}.");
             }
 
             var actualSha = TextNormalization.ComputeFileSha256(fullPath);
@@ -213,6 +220,48 @@ public sealed class PackageExporter
             {
                 errors.Add($"SHA-256 shard '{shard.Path}' không khớp: manifest={shard.Sha256}, thực tế={actualSha}.");
             }
+            verifiedHashes.Add((shard.Path, actualSha));
+
+            // Verify GZip decompression integrity, uncompressed size, JSON validity & record count
+            try
+            {
+                using var fs = File.OpenRead(fullPath);
+                using var gz = new GZipStream(fs, CompressionMode.Decompress);
+                using var ms = new MemoryStream();
+                gz.CopyTo(ms);
+                var uncompressed = ms.ToArray();
+
+                if (uncompressed.Length != shard.UncompressedBytes)
+                {
+                    errors.Add($"Kích thước giải nén shard '{shard.Path}' không khớp: manifest={shard.UncompressedBytes}, thực tế={uncompressed.Length}.");
+                }
+
+                using var doc = JsonDocument.Parse(uncompressed);
+                var actualCount = doc.RootElement.ValueKind switch
+                {
+                    JsonValueKind.Array => doc.RootElement.GetArrayLength(),
+                    JsonValueKind.Object => doc.RootElement.EnumerateObject().Count(),
+                    _ => -1
+                };
+                if (actualCount != shard.RecordCount)
+                {
+                    errors.Add($"Số bản ghi shard '{shard.Path}' không khớp: manifest={shard.RecordCount}, thực tế={actualCount}.");
+                }
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"Lỗi giải nén GZip/JSON shard '{shard.Path}': {ex.Message}");
+            }
+        }
+
+        // Verify canonical content checksum across all shards
+        var shardHashConcat = string.Join("\n", verifiedHashes
+            .OrderBy(x => x.Path, StringComparer.Ordinal)
+            .Select(x => $"{x.Path}:{x.Sha}"));
+        var actualCanonicalSha = TextNormalization.ComputeSha256Hex(Encoding.UTF8.GetBytes(shardHashConcat));
+        if (!string.Equals(actualCanonicalSha, manifest.CanonicalContentSha256, StringComparison.OrdinalIgnoreCase))
+        {
+            errors.Add($"CanonicalContentSha256 không khớp: manifest={manifest.CanonicalContentSha256}, thực tế={actualCanonicalSha}.");
         }
 
         return (errors.Count == 0, errors);
@@ -354,18 +403,51 @@ public sealed class PackageExporter
         return index;
     }
 
-    private static SortedDictionary<string, List<string>> BuildFormIndex(List<FormRecord> forms)
+    private static SortedDictionary<string, List<FormIndexEntry>> BuildFormIndex(List<FormRecord> forms)
     {
-        var index = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
-        foreach (var f in forms.OrderBy(x => x.FormNfc, StringComparer.Ordinal).ThenBy(x => x.LexemeId, StringComparer.Ordinal))
+        var index = new SortedDictionary<string, List<FormIndexEntry>>(StringComparer.Ordinal);
+        var ordered = forms
+            .OrderBy(x => x.FormNfc, StringComparer.Ordinal)
+            .ThenBy(x => x.LexemeId, StringComparer.Ordinal)
+            .ThenBy(x => x.Rank)
+            .ThenBy(x => x.SourceId, StringComparer.Ordinal);
+
+        foreach (var f in ordered)
         {
-            AddToIndex(index, f.FormNfc, f.LexemeId);
+            var entry = new FormIndexEntry
+            {
+                LexemeId = f.LexemeId,
+                FormNfc = f.FormNfc,
+                Features = f.Features,
+                SourceId = f.SourceId,
+                Rank = f.Rank
+            };
+
+            AddFormEntry(index, f.FormNfc, entry);
             if (!string.Equals(f.SearchCasefold, f.FormNfc, StringComparison.Ordinal))
             {
-                AddToIndex(index, f.SearchCasefold, f.LexemeId);
+                AddFormEntry(index, f.SearchCasefold, entry);
             }
         }
         return index;
+    }
+
+    private static void AddFormEntry(SortedDictionary<string, List<FormIndexEntry>> index, string key, FormIndexEntry entry)
+    {
+        if (!index.TryGetValue(key, out var list))
+        {
+            list = [];
+            index[key] = list;
+        }
+        var exists = list.Any(e =>
+            string.Equals(e.LexemeId, entry.LexemeId, StringComparison.Ordinal) &&
+            string.Equals(e.SourceId, entry.SourceId, StringComparison.Ordinal) &&
+            e.Rank == entry.Rank &&
+            e.Features.SequenceEqual(entry.Features, StringComparer.Ordinal));
+        if (!exists)
+        {
+            list.Add(entry);
+        }
     }
 
     private static SortedDictionary<string, List<string>> BuildVietnameseReverseIndex(List<LexemeRecord> lexemes)

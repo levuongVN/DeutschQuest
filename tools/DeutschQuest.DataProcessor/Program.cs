@@ -32,6 +32,8 @@ public static class Program
                 "audit" => await RunAuditAsync(options, cts.Token),
                 "download" => await RunDownloadAsync(options, cts.Token),
                 "import" => await RunImportAsync(options, cts.Token),
+                "normalize" => RunNormalize(options),
+                "merge" => RunMerge(options),
                 "validate" => RunValidate(options),
                 "export" => RunExport(options),
                 "verify-pack" => RunVerifyPack(options),
@@ -112,6 +114,10 @@ public static class Program
         var stagingPath = GetOpt(opts, "staging", "data/staging/deutschquest.staging.db");
         var dryRun = opts.ContainsKey("dry-run");
         var allowInternal = opts.ContainsKey("allow-internal");
+        var skipChecksum = opts.ContainsKey("skip-checksum-check");
+        var batchSize = int.TryParse(GetOpt(opts, "batch-size", "250"), out var parsedBatch) && parsedBatch > 0
+            ? parsedBatch
+            : PipelineService.DefaultBatchSize;
 
         var registry = SourceRegistryDocument.Load(registryPath);
         var source = registry.FindById(sourceId)
@@ -119,8 +125,30 @@ public static class Program
 
         using var staging = new StagingDatabase(stagingPath);
         var pipeline = new PipelineService();
-        var summary = await pipeline.ImportSourceAsync(source, inputPath, staging, dryRun, allowInternal, ct);
+        var summary = await pipeline.ImportSourceAsync(
+            source, inputPath, staging, dryRun, allowInternal, skipChecksum, batchSize, ct);
         Console.WriteLine(JsonSerializer.Serialize(summary, CanonicalJson.PrettyOptions));
+        return 0;
+    }
+
+    private static int RunNormalize(Dictionary<string, string> opts)
+    {
+        var stagingPath = GetOpt(opts, "staging", "data/staging/deutschquest.staging.db");
+        using var staging = new StagingDatabase(stagingPath);
+        var pipeline = new PipelineService();
+        var report = pipeline.NormalizeStaging(staging);
+        Console.WriteLine(JsonSerializer.Serialize(report, CanonicalJson.PrettyOptions));
+        return report.Passed ? 0 : 2;
+    }
+
+    private static int RunMerge(Dictionary<string, string> opts)
+    {
+        var stagingPath = GetOpt(opts, "staging", "data/staging/deutschquest.staging.db");
+        var dryRun = opts.ContainsKey("dry-run");
+        using var staging = new StagingDatabase(stagingPath);
+        var pipeline = new PipelineService();
+        var report = pipeline.MergeAndDetectConflicts(staging, dryRun);
+        Console.WriteLine(JsonSerializer.Serialize(report, CanonicalJson.PrettyOptions));
         return 0;
     }
 
@@ -332,7 +360,9 @@ public static class Program
             Các lệnh chính:
               audit       [--source S1..S7] [--raw-dir data/raw] [--format md|json] [--output <file>]
               download    --source <id> [--raw-dir data/raw] [--dry-run]
-              import      --source <id> --input <file> [--staging <db>] [--dry-run]
+              import      --source <id> --input <file> [--staging <db>] [--batch-size 250] [--dry-run]
+              normalize   [--staging <db>]
+              merge       [--staging <db>] [--dry-run]
               validate    [--staging <db>]
               export      --dataset-version <ver> [--staging <db>] [--output-dir <dir>] [--dry-run]
               verify-pack --pack-dir <dir>

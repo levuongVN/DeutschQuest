@@ -58,6 +58,7 @@ public sealed class StagingDatabase : IDisposable
 
             CREATE TABLE IF NOT EXISTS lexemes (
                 lexeme_id TEXT PRIMARY KEY,
+                source_id TEXT NOT NULL,
                 lemma_display TEXT NOT NULL,
                 lemma_nfc TEXT NOT NULL,
                 language TEXT NOT NULL,
@@ -207,19 +208,18 @@ public sealed class StagingDatabase : IDisposable
         cmd.Transaction = tx;
         cmd.CommandText = """
             INSERT INTO lexemes (
-                lexeme_id, lemma_display, lemma_nfc, language, pos, homograph_index,
+                lexeme_id, source_id, lemma_display, lemma_nfc, language, pos, homograph_index,
                 search_casefold, search_umlaut_fold, license_group, layer,
                 ipa_json, morphology_json, review_status, review_provenance_json
             ) VALUES (
-                $id, $disp, $nfc, $lang, $pos, $hom,
+                $id, $src, $disp, $nfc, $lang, $pos, $hom,
                 $cf, $uf, $lic, $layer,
                 $ipa, $morph, $rev, $prov
             )
-            ON CONFLICT(lexeme_id) DO UPDATE SET
-                ipa_json = excluded.ipa_json,
-                morphology_json = COALESCE(excluded.morphology_json, lexemes.morphology_json);
+            ON CONFLICT(lexeme_id) DO NOTHING;
             """;
         cmd.Parameters.AddWithValue("$id", lexeme.LexemeId);
+        cmd.Parameters.AddWithValue("$src", lexeme.SourceId);
         cmd.Parameters.AddWithValue("$disp", lexeme.LemmaDisplay);
         cmd.Parameters.AddWithValue("$nfc", lexeme.LemmaNfc);
         cmd.Parameters.AddWithValue("$lang", lexeme.Language);
@@ -398,7 +398,7 @@ public sealed class StagingDatabase : IDisposable
 
         using var cmd = _conn.CreateCommand();
         cmd.CommandText = """
-            SELECT lexeme_id, lemma_display, lemma_nfc, language, pos, homograph_index,
+            SELECT lexeme_id, source_id, lemma_display, lemma_nfc, language, pos, homograph_index,
                    search_casefold, search_umlaut_fold, license_group, layer,
                    ipa_json, morphology_json, review_status, review_provenance_json
             FROM lexemes
@@ -411,27 +411,28 @@ public sealed class StagingDatabase : IDisposable
         while (reader.Read())
         {
             var id = reader.GetString(0);
-            var ipas = JsonSerializer.Deserialize<List<string>>(reader.GetString(10), CanonicalJson.ReadOptions) ?? [];
-            var morph = reader.IsDBNull(11)
+            var ipas = JsonSerializer.Deserialize<List<string>>(reader.GetString(11), CanonicalJson.ReadOptions) ?? [];
+            var morph = reader.IsDBNull(12)
                 ? null
-                : JsonSerializer.Deserialize<MorphologyInfo>(reader.GetString(11), CanonicalJson.ReadOptions);
-            var revStatus = Enum.Parse<ReviewStatus>(reader.GetString(12));
-            var prov = reader.IsDBNull(13)
+                : JsonSerializer.Deserialize<MorphologyInfo>(reader.GetString(12), CanonicalJson.ReadOptions);
+            var revStatus = Enum.Parse<ReviewStatus>(reader.GetString(13));
+            var prov = reader.IsDBNull(14)
                 ? null
-                : JsonSerializer.Deserialize<ReviewProvenance>(reader.GetString(13), CanonicalJson.ReadOptions);
+                : JsonSerializer.Deserialize<ReviewProvenance>(reader.GetString(14), CanonicalJson.ReadOptions);
 
             lexemes.Add(new LexemeRecord
             {
                 LexemeId = id,
-                LemmaDisplay = reader.GetString(1),
-                LemmaNfc = reader.GetString(2),
-                Language = reader.GetString(3),
-                Pos = reader.GetString(4),
-                HomographIndex = reader.GetInt32(5),
-                SearchCasefold = reader.GetString(6),
-                SearchUmlautFold = reader.GetString(7),
-                LicenseGroup = reader.GetString(8),
-                Layer = reader.GetString(9),
+                SourceId = reader.GetString(1),
+                LemmaDisplay = reader.GetString(2),
+                LemmaNfc = reader.GetString(3),
+                Language = reader.GetString(4),
+                Pos = reader.GetString(5),
+                HomographIndex = reader.GetInt32(6),
+                SearchCasefold = reader.GetString(7),
+                SearchUmlautFold = reader.GetString(8),
+                LicenseGroup = reader.GetString(9),
+                Layer = reader.GetString(10),
                 Ipa = ipas,
                 Morphology = morph,
                 Senses = sensesByLexeme.TryGetValue(id, out var sList) ? sList : [],
@@ -442,6 +443,54 @@ public sealed class StagingDatabase : IDisposable
         }
 
         return lexemes;
+    }
+
+    public List<LexemeRecord> LoadAllLexemes()
+    {
+        var all = new List<LexemeRecord>();
+        foreach (var grp in GetDistinctLicenseGroups())
+        {
+            all.AddRange(LoadLexemesByLicenseGroup(grp));
+        }
+        return all.OrderBy(l => l.LexemeId, StringComparer.Ordinal).ToList();
+    }
+
+    public void ClearConflicts(SqliteTransaction tx)
+    {
+        using var cmd = _conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "DELETE FROM conflicts";
+        cmd.ExecuteNonQuery();
+    }
+
+    public void UpsertIdMigration(SqliteTransaction tx, string oldId, string newId, string fromVersion, string toVersion, string reason)
+    {
+        using var cmd = _conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = """
+            INSERT INTO id_migrations (old_id, new_id, from_version, to_version, reason)
+            VALUES ($old, $new, $from, $to, $reason)
+            ON CONFLICT(old_id) DO UPDATE SET new_id = excluded.new_id, to_version = excluded.to_version, reason = excluded.reason;
+            """;
+        cmd.Parameters.AddWithValue("$old", oldId);
+        cmd.Parameters.AddWithValue("$new", newId);
+        cmd.Parameters.AddWithValue("$from", fromVersion);
+        cmd.Parameters.AddWithValue("$to", toVersion);
+        cmd.Parameters.AddWithValue("$reason", reason);
+        cmd.ExecuteNonQuery();
+    }
+
+    public Dictionary<string, string> LoadIdMigrations()
+    {
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        using var cmd = _conn.CreateCommand();
+        cmd.CommandText = "SELECT old_id, new_id FROM id_migrations ORDER BY old_id ASC";
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            map[reader.GetString(0)] = reader.GetString(1);
+        }
+        return map;
     }
 
     public List<FormRecord> LoadFormsForLicenseGroup(string licenseGroup)

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using DeutschQuest.DataProcessor.Domain;
 
@@ -7,15 +8,18 @@ public sealed record DownloadResult
 {
     public required string SourceId { get; init; }
     public required string Url { get; init; }
+    public required string FinalUrl { get; init; }
     public required string DestinationPath { get; init; }
     public required long BytesDownloaded { get; init; }
     public required string Sha256 { get; init; }
+    public required bool ChecksumVerified { get; init; }
     public required bool DryRun { get; init; }
 }
 
 /// <summary>
-/// Safe streaming downloader with host allowlist, bounded timeout, size cap,
-/// streaming SHA-256 and atomic temp-file rename.
+/// Safe streaming downloader with HTTPS enforcement, per-hop redirect allowlist validation,
+/// overall download timeout, cancellation, size cap, pre-commit SHA-256 verification,
+/// and atomic temp-file rename (never overwrites an existing valid snapshot on failure).
 /// </summary>
 public sealed class SafeDownloader
 {
@@ -24,15 +28,18 @@ public sealed class SafeDownloader
         "kaikki.org",
         "github.com",
         "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
         "huggingface.co",
+        "cdn-lfs.hf.co",
         "downloads.tatoeba.org",
         "downloads.sourceforge.net"
     };
 
     public long MaxBytes { get; init; } = 250L * 1024 * 1024;
     public TimeSpan Timeout { get; init; } = TimeSpan.FromMinutes(3);
+    public int MaxRedirects { get; init; } = 5;
 
-    public static void ValidateUrl(string url)
+    public static Uri ValidateUrl(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
         {
@@ -46,6 +53,7 @@ public sealed class SafeDownloader
         {
             throw new InvalidOperationException($"Host '{uri.Host}' không nằm trong danh sách cho phép (allowlist).");
         }
+        return uri;
     }
 
     public async Task<DownloadResult> DownloadAsync(
@@ -53,6 +61,7 @@ public sealed class SafeDownloader
         string outputDir,
         bool dryRun,
         HttpMessageHandler? handler = null,
+        bool verifyExpectedChecksum = true,
         CancellationToken ct = default)
     {
         if (source.PermissionStatus is PermissionStatus.BlockedRedistribution or PermissionStatus.ReferenceOnly)
@@ -61,24 +70,48 @@ public sealed class SafeDownloader
                 $"Nguồn {source.Id} ({source.PermissionStatus}) bị chặn tải tự động theo chính sách bản quyền.");
         }
 
-        ValidateUrl(source.OfficialUrl);
+        return await DownloadFileAsync(
+            source.Id,
+            source.OfficialUrl,
+            source.FileName,
+            outputDir,
+            verifyExpectedChecksum ? source.ExpectedSha256 : null,
+            verifyExpectedChecksum ? source.ExpectedBytes : 0,
+            dryRun,
+            handler,
+            ct);
+    }
 
-        var fileName = Path.GetFileName(source.FileName);
-        if (string.IsNullOrWhiteSpace(fileName))
+    public async Task<DownloadResult> DownloadFileAsync(
+        string sourceId,
+        string url,
+        string fileName,
+        string outputDir,
+        string? expectedSha256,
+        long expectedBytes,
+        bool dryRun,
+        HttpMessageHandler? handler = null,
+        CancellationToken ct = default)
+    {
+        var currentUri = ValidateUrl(url);
+        var safeName = Path.GetFileName(fileName);
+        if (string.IsNullOrWhiteSpace(safeName))
         {
-            throw new InvalidOperationException($"Nguồn {source.Id} không có tên tệp snapshot.");
+            throw new InvalidOperationException($"Nguồn {sourceId} không có tên tệp snapshot hợp lệ.");
         }
 
-        var destPath = Path.Combine(outputDir, fileName);
+        var destPath = Path.Combine(outputDir, safeName);
         if (dryRun)
         {
             return new DownloadResult
             {
-                SourceId = source.Id,
-                Url = source.OfficialUrl,
+                SourceId = sourceId,
+                Url = url,
+                FinalUrl = currentUri.AbsoluteUri,
                 DestinationPath = destPath,
                 BytesDownloaded = 0,
                 Sha256 = "",
+                ChecksumVerified = false,
                 DryRun = true
             };
         }
@@ -86,14 +119,36 @@ public sealed class SafeDownloader
         Directory.CreateDirectory(outputDir);
         var tempPath = destPath + ".tmp." + Guid.NewGuid().ToString("N")[..8];
 
+        using var overallCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        overallCts.CancelAfter(Timeout);
+        var token = overallCts.Token;
+
+        HttpMessageHandler effectiveHandler;
+        var disposeHandler = false;
+        if (handler is null)
+        {
+            effectiveHandler = new HttpClientHandler { AllowAutoRedirect = false };
+            disposeHandler = true;
+        }
+        else
+        {
+            effectiveHandler = handler;
+        }
+
         try
         {
-            using var client = handler is null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
-            client.Timeout = Timeout;
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("DeutschQuest-DataProcessor/1.0");
+            using var client = new HttpClient(effectiveHandler, disposeHandler);
+            client.Timeout = System.Threading.Timeout.InfiniteTimeSpan; // Enforced holistically via overallCts
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("DeutschQuest-DataProcessor/1.1");
 
-            using var response = await client.GetAsync(source.OfficialUrl, HttpCompletionOption.ResponseHeadersRead, ct);
-            response.EnsureSuccessStatusCode();
+            using var response = await SendWithValidatedRedirectsAsync(client, currentUri, token);
+            var finalUrl = response.RequestMessage?.RequestUri?.AbsoluteUri ?? currentUri.AbsoluteUri;
+
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new HttpRequestException(
+                    $"Tải nguồn {sourceId} thất bại với HTTP {(int)response.StatusCode} ({response.ReasonPhrase}).");
+            }
 
             if (response.Content.Headers.ContentLength is long contentLen && contentLen > MaxBytes)
             {
@@ -103,12 +158,12 @@ public sealed class SafeDownloader
             long totalBytes = 0;
             using var hasher = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 
-            await using (var remoteStream = await response.Content.ReadAsStreamAsync(ct))
+            await using (var remoteStream = await response.Content.ReadAsStreamAsync(token))
             await using (var fileStream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, useAsync: true))
             {
                 var buffer = new byte[65536];
                 int read;
-                while ((read = await remoteStream.ReadAsync(buffer, ct)) > 0)
+                while ((read = await remoteStream.ReadAsync(buffer, token)) > 0)
                 {
                     totalBytes += read;
                     if (totalBytes > MaxBytes)
@@ -116,20 +171,43 @@ public sealed class SafeDownloader
                         throw new InvalidOperationException($"Tải xuống vượt quá giới hạn kích thước {MaxBytes} bytes.");
                     }
                     hasher.AppendData(buffer, 0, read);
-                    await fileStream.WriteAsync(buffer.AsMemory(0, read), ct);
+                    await fileStream.WriteAsync(buffer.AsMemory(0, read), token);
                 }
+                await fileStream.FlushAsync(token);
             }
 
-            var sha = Convert.ToHexString(hasher.GetHashAndReset()).ToLowerInvariant();
+            var actualSha = Convert.ToHexString(hasher.GetHashAndReset()).ToLowerInvariant();
+            var verified = false;
+
+            if (expectedBytes > 0 && totalBytes != expectedBytes)
+            {
+                throw new InvalidDataException(
+                    $"Kích thước snapshot tải về cho {sourceId} ({totalBytes} bytes) khác kỳ vọng ({expectedBytes} bytes). " +
+                    "Không ghi đè snapshot hiện có; cần chạy audit mới nếu nguồn upstream đã thay đổi.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(expectedSha256))
+            {
+                if (!string.Equals(actualSha, expectedSha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidDataException(
+                        $"SHA-256 snapshot tải về cho {sourceId} ({actualSha}) không khớp kỳ vọng ({expectedSha256}). " +
+                        "Không ghi đè snapshot hiện có; cần chạy audit mới.");
+                }
+                verified = true;
+            }
+
             File.Move(tempPath, destPath, overwrite: true);
 
             return new DownloadResult
             {
-                SourceId = source.Id,
-                Url = source.OfficialUrl,
+                SourceId = sourceId,
+                Url = url,
+                FinalUrl = finalUrl,
                 DestinationPath = destPath,
                 BytesDownloaded = totalBytes,
-                Sha256 = sha,
+                Sha256 = actualSha,
+                ChecksumVerified = verified,
                 DryRun = false
             };
         }
@@ -137,9 +215,54 @@ public sealed class SafeDownloader
         {
             if (File.Exists(tempPath))
             {
-                File.Delete(tempPath);
+                try { File.Delete(tempPath); } catch { /* ignore cleanup error */ }
             }
             throw;
         }
     }
+
+    private async Task<HttpResponseMessage> SendWithValidatedRedirectsAsync(
+        HttpClient client,
+        Uri initialUri,
+        CancellationToken ct)
+    {
+        var currentUri = initialUri;
+        for (var hop = 0; hop <= MaxRedirects; hop++)
+        {
+            ValidateUrl(currentUri.AbsoluteUri);
+            using var req = new HttpRequestMessage(HttpMethod.Get, currentUri);
+            var response = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+
+            if (IsRedirect(response.StatusCode))
+            {
+                var location = response.Headers.Location;
+                response.Dispose();
+
+                if (location is null)
+                {
+                    throw new InvalidOperationException("Phản hồi redirect thiếu header Location.");
+                }
+                if (hop == MaxRedirects)
+                {
+                    throw new InvalidOperationException($"Vượt quá số lần redirect tối đa ({MaxRedirects}).");
+                }
+
+                var nextUri = location.IsAbsoluteUri ? location : new Uri(currentUri, location);
+                ValidateUrl(nextUri.AbsoluteUri);
+                currentUri = nextUri;
+                continue;
+            }
+
+            return response;
+        }
+
+        throw new InvalidOperationException("Không thể hoàn tất chuỗi redirect.");
+    }
+
+    private static bool IsRedirect(HttpStatusCode code) => code is
+        HttpStatusCode.MovedPermanently or
+        HttpStatusCode.Found or
+        HttpStatusCode.SeeOther or
+        HttpStatusCode.TemporaryRedirect or
+        HttpStatusCode.PermanentRedirect;
 }

@@ -112,7 +112,23 @@
       "obligations": "Giữ nguyên sentenceId hai phía, tác giả và liên kết tatoeba.org; loại bỏ câu khuyết đầu mút hoặc vô danh nếu thiếu quyền.",
       "expectedSha256": "147d05aaa5ff52947763330a4dfb139faa1380b4f2807c1d0b86e4a7b397096f",
       "expectedBytes": 2441,
-      "notes": "Đi kèm deu_sentences_detailed.tsv.bz2 và vie_sentences_detailed.tsv.bz2."
+      "components": [
+        {
+          "role": "vie-sentences",
+          "fileName": "vie_sentences_detailed.tsv.bz2",
+          "officialUrl": "https://downloads.tatoeba.org/exports/per_language/vie/vie_sentences_detailed.tsv.bz2",
+          "expectedSha256": "fe7baa395aac3c5930e5d8afa7f05790e6e647af3edc2acc84e75ec3b49e6563",
+          "expectedBytes": 641719
+        },
+        {
+          "role": "deu-sentences",
+          "fileName": "deu_sentences_detailed.tsv.bz2",
+          "officialUrl": "https://downloads.tatoeba.org/exports/per_language/deu/deu_sentences_detailed.tsv.bz2",
+          "expectedSha256": "cf02aef03ce5421c1cc5733788492f7879388d9725851605ed47013b91cc9c46",
+          "expectedBytes": 17799663
+        }
+      ],
+      "notes": "Đi kèm deu_sentences_detailed.tsv.bz2 và vie_sentences_detailed.tsv.bz2; cả 3 tệp đều được kiểm SHA-256 và bytes trước khi import."
     },
     {
       "id": "S8",

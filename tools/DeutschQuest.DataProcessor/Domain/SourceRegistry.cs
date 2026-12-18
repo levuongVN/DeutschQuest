@@ -13,6 +13,15 @@ public enum PermissionStatus
     ReferenceOnly
 }
 
+public sealed record SourceComponentDescriptor
+{
+    public required string Role { get; init; }
+    public required string FileName { get; init; }
+    public required string OfficialUrl { get; init; }
+    public required string ExpectedSha256 { get; init; }
+    public required long ExpectedBytes { get; init; }
+}
+
 public sealed record SourceDescriptor
 {
     public required string Id { get; init; }
@@ -28,6 +37,7 @@ public sealed record SourceDescriptor
     public required string Obligations { get; init; }
     public string ExpectedSha256 { get; init; } = "";
     public long ExpectedBytes { get; init; }
+    public List<SourceComponentDescriptor> Components { get; init; } = [];
     public string Notes { get; init; } = "";
 }
 

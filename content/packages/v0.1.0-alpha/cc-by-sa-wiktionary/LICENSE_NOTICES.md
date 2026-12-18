@@ -1,7 +1,7 @@
 # Thông báo bản quyền và ghi công · cc-by-sa-wiktionary
 
 - Phiên bản bộ dữ liệu: `v0.1.0-alpha`
-- Canonical Content SHA-256: `d8beba66496b657aba3bd49f526cff24bdff0d5c867a5844c01b04c422cd4811`
+- Canonical Content SHA-256: `b2cbd2b6f125cbb720a8254cc06c5ba5f4cad2b04b23b3ebbce2ca01279e025a`
 
 ## S1 · Kaikki German (enwiktionary)
 - Giấy phép: CC BY-SA 4.0 / GFDL

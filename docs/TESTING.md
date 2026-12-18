@@ -48,3 +48,14 @@ P00-02 tiếp nối: kiểm tra mục tiếng Đức, nghĩa, hình thái và ol
 | `dotnet ... content audit --input content/drafts/alpha-tu-gioi-thieu.json --format md` | PASS schema / BLOCKED Content-ready | 0 lỗi schema/link/license; báo trung thực `0/300` A1 reviewed (10 bản ghi đang ở `Draft`). |
 | `git check-ignore -v data/raw/vi.jsonl.gz data/staging/test.db` | PASS | Khớp `.gitignore` (`/data/raw/`, `/data/staging/`). |
 | UI prototype screenshots, Firebase emulator, live Gemini | NOT RUN / BLOCKED | Thuộc Phase 2, 3, 7A/7B (chưa tới phase hoặc thiếu xác minh account). |
+
+## Kiểm chứng Phase 1.1 · Gate Hardening (18/12/2026)
+
+| Lệnh / Hạng mục | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| `dotnet build DeutschQuest.slnx --no-restore -m:1 -nr:false` | **PASS** | `0 Warning(s)`, `0 Error(s)`. |
+| `dotnet test tests/DeutschQuest.DataProcessor.Tests/DeutschQuest.DataProcessor.Tests.csproj --no-build --verbosity normal` | **PASS (15/15)** | **13 Fixture tests + 2 RealSnapshot tests**, **0 Failed, 0 Skipped** (6.86s). Không còn lệnh `return` bỏ qua ngầm trên test snapshot thật. |
+| 3 lần chạy độc lập (`Run 1: S1→S2→S3→S7`, `Run 2` độc lập, `Run 3` đảo thứ tự `S7→S3→S2→S1`) + `diff -u` | **PASS** | `0 diff` giữa cả 3 lần chạy cho cả `cc-by-sa-wiktionary` (`b2cbd2b6...`) và `cc-by-tatoeba` (`bfd21ad6...`). |
+| `verify-pack` trên 2 gói đã commit trong `content/packages/v0.1.0-alpha/` (đủ 7 shard/index `.json.gz`) | **PASS** | Kiểm SHA-256, bytes nén, GZip integrity, bytes giải nén, JSON, exact `RecordCount`, `CanonicalContentSha256` và `LICENSE_NOTICES.md`: `valid: true, errors: []`. |
+| Kiểm tra 5 cặp tra cứu form trên `v0.1.0-alpha` | **GAP ĐÃ GHI NHẬN (0/5)** | 0/5 trên alpha do S1/S2 mới là mẫu 1 MiB đầu tệp; cơ chế form-index đã kiểm chứng trên 6.081 forms thật, không chế dữ liệu. |
+| Quét bí mật, raw data, cache và quarantine S4/S5/S6/S8 | **PASS** | 0 bí mật; 0 raw/staging/bin/obj trong git; S4/S5/S6/S8 bị chặn xuất công khai. |

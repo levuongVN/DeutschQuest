@@ -52,6 +52,7 @@ public sealed class PipelineAndExportTests
     }
 
     [Fact]
+    [Trait("Category", "Fixture")]
     public async Task Pipeline_IdempotentRerunAndDeterministicExportChecksums()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"dq-pipe-{Guid.NewGuid():N}");
@@ -81,9 +82,9 @@ public sealed class PipelineAndExportTests
             // Run 1 (including duplicate rerun on same staging DB to verify idempotency)
             using (var st1 = new StagingDatabase(db1Path))
             {
-                await pipeline.ImportSourceAsync(s3, sampleJsonl, st1);
+                await pipeline.ImportSourceAsync(s3, sampleJsonl, st1, skipChecksumCheck: true, batchSize: 2);
                 var statsAfterFirst = st1.GetStats();
-                await pipeline.ImportSourceAsync(s3, sampleJsonl, st1);
+                await pipeline.ImportSourceAsync(s3, sampleJsonl, st1, skipChecksumCheck: true, batchSize: 2);
                 var statsAfterSecond = st1.GetStats();
 
                 Assert.Equal(3, statsAfterFirst.Lexemes); // Bank#1, Bank#2, gehen
@@ -98,7 +99,7 @@ public sealed class PipelineAndExportTests
 
                 // Run 2 on completely fresh staging DB
                 using var st2 = new StagingDatabase(db2Path);
-                await pipeline.ImportSourceAsync(s3, sampleJsonl, st2);
+                await pipeline.ImportSourceAsync(s3, sampleJsonl, st2, skipChecksumCheck: true, batchSize: 2);
                 var exp2 = exporter.ExportAllApprovedPacks(st2, registry, out2, "v0.1.0-test");
 
                 // Canonical SHA-256 and every shard SHA-256 MUST be identical
@@ -128,14 +129,14 @@ public sealed class PipelineAndExportTests
     }
 
     [Fact]
+    [Trait("Category", "RealSnapshot")]
     public async Task RealSnapshots_AuditCountsMatchPhase0Profile()
     {
         var root = FindRepoRoot();
         var rawDir = Path.Combine(root, "data/raw");
-        if (!Directory.Exists(rawDir) || !File.Exists(Path.Combine(rawDir, "vi.jsonl.gz")))
-        {
-            return; // Raw snapshots are gitignored; skip only if absent on clean CI checkout
-        }
+        Assert.True(
+            Directory.Exists(rawDir) && File.Exists(Path.Combine(rawDir, "vi.jsonl.gz")),
+            "RealSnapshot test requires data/raw/ snapshots (never silently skip as PASS; filter with --filter Category=Fixture on CI without raw snapshots).");
 
         var registry = SourceRegistryDocument.Load(Path.Combine(root, "content/registry/sources.json"));
         var audit = new AuditService();

@@ -43,12 +43,27 @@ public static class TextNormalization
     }
 
     /// <summary>
-    /// Deterministic canonical ID preserving exact German case, umlaut, POS, homograph index and license group.
+    /// Deterministic canonical ID preserving exact German case, umlaut, sourceId, POS,
+    /// homograph index and license group. Including sourceId guarantees entries from S1/S2/S3
+    /// are NEVER silently merged or overwritten regardless of import order.
     /// </summary>
-    public static string ComputeLexemeId(string language, string lemmaNfc, string pos, int homographIndex, string licenseGroup)
+    public static string ComputeLexemeId(
+        string language,
+        string sourceId,
+        string lemmaNfc,
+        string pos,
+        int homographIndex,
+        string licenseGroup)
     {
-        var canonical = $"lex|{ToNfc(language)}|{ToNfc(lemmaNfc)}|{ToNfc(pos).ToLowerInvariant()}|{homographIndex}|{ToNfc(licenseGroup)}";
+        var canonical = $"lex|{ToNfc(language)}|{ToNfc(sourceId).ToUpperInvariant()}|{ToNfc(lemmaNfc)}|{ToNfc(pos).ToLowerInvariant()}|{homographIndex}|{ToNfc(licenseGroup)}";
         return "lex_" + ComputeShortSha256(canonical, 16);
+    }
+
+    public static string ComputeConflictId(string lemmaNfc, string pos, string field, string sourceA, string sourceB)
+    {
+        var (first, second) = string.CompareOrdinal(sourceA, sourceB) <= 0 ? (sourceA, sourceB) : (sourceB, sourceA);
+        var canonical = $"cfl|{ToNfc(lemmaNfc)}|{ToNfc(pos).ToLowerInvariant()}|{ToNfc(field)}|{first}|{second}";
+        return "cfl_" + ComputeShortSha256(canonical, 16);
     }
 
     public static string ComputeSenseId(string lexemeId, int senseIndex, string primaryGlossKey)

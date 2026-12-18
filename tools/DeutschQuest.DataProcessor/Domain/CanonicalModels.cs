@@ -102,6 +102,7 @@ public sealed record FormRecord
 public sealed record LexemeRecord
 {
     public required string LexemeId { get; init; }
+    public required string SourceId { get; init; }
     public required string LemmaDisplay { get; init; }
     public required string LemmaNfc { get; init; }
     public required string Language { get; init; }
@@ -117,6 +118,15 @@ public sealed record LexemeRecord
     public required List<SourceRef> SourceRefs { get; init; }
     public required ReviewStatus ReviewStatus { get; init; }
     public ReviewProvenance? ReviewProvenance { get; init; }
+}
+
+public sealed record FormIndexEntry
+{
+    public required string LexemeId { get; init; }
+    public required string FormNfc { get; init; }
+    public required List<string> Features { get; init; }
+    public required string SourceId { get; init; }
+    public required int Rank { get; init; }
 }
 
 public sealed record SentencePairRecord

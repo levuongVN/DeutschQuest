@@ -10,6 +10,7 @@ namespace DeutschQuest.DataProcessor.Tests;
 public sealed class NormalizationAndAdaptersTests
 {
     [Fact]
+    [Trait("Category", "Fixture")]
     public void Normalization_PreservesNfcCaseAndUmlaut_DistinguishesMasseAndMasseWithEszett()
     {
         // Decomposed NFD "Bu\u0308cher" must normalize to NFC "Bücher"
@@ -20,16 +21,23 @@ public sealed class NormalizationAndAdaptersTests
         Assert.Equal("buecher", TextNormalization.ToUmlautFold(nfc));
 
         // Maße and Masse MUST get distinct canonical LexemeIds even though umlaut-fold collides
-        var idMasseEszett = TextNormalization.ComputeLexemeId("de", "Maße", "noun", 1, "cc-by-sa-wiktionary");
-        var idMasseDoubleS = TextNormalization.ComputeLexemeId("de", "Masse", "noun", 1, "cc-by-sa-wiktionary");
+        var idMasseEszett = TextNormalization.ComputeLexemeId("de", "S1", "Maße", "noun", 1, "cc-by-sa-wiktionary");
+        var idMasseDoubleS = TextNormalization.ComputeLexemeId("de", "S1", "Masse", "noun", 1, "cc-by-sa-wiktionary");
         Assert.NotEqual(idMasseEszett, idMasseDoubleS);
         Assert.Equal("masse", TextNormalization.ToUmlautFold("Maße"));
         Assert.Equal("masse", TextNormalization.ToUmlautFold("Masse"));
 
         // Homographs with different homograph index get distinct IDs
-        var bank1 = TextNormalization.ComputeLexemeId("de", "Bank", "noun", 1, "cc-by-sa-wiktionary");
-        var bank2 = TextNormalization.ComputeLexemeId("de", "Bank", "noun", 2, "cc-by-sa-wiktionary");
+        var bank1 = TextNormalization.ComputeLexemeId("de", "S2", "Bank", "noun", 1, "cc-by-sa-wiktionary");
+        var bank2 = TextNormalization.ComputeLexemeId("de", "S2", "Bank", "noun", 2, "cc-by-sa-wiktionary");
         Assert.NotEqual(bank1, bank2);
+
+        // Same lemma/POS/homograph across different sources MUST get distinct IDs (never silently merged)
+        var bankS1 = TextNormalization.ComputeLexemeId("de", "S1", "Bank", "noun", 1, "cc-by-sa-wiktionary");
+        var bankS3 = TextNormalization.ComputeLexemeId("de", "S3", "Bank", "noun", 1, "cc-by-sa-wiktionary");
+        Assert.NotEqual(bankS1, bank1);
+        Assert.NotEqual(bankS1, bankS3);
+        Assert.NotEqual(bank1, bankS3);
     }
 
     [Fact]

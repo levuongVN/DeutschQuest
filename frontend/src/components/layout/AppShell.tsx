@@ -34,22 +34,39 @@ import { OfflineBanner, PrototypeStateOverlay } from '@/components/ui/Primitives
 import { Dialog, SheetContent } from '@/components/ui/sheet';
 import { cn } from '@/lib/cn';
 
-const ALL_NAV_ITEMS = [
-  { to: '/', label: 'Tổng quan', shortLabel: 'Trang chủ', icon: Home, end: true },
-  { to: '/map', label: 'Hành trình', shortLabel: 'Bản đồ', icon: Compass },
-  { to: '/flashcards', label: 'Thẻ từ vựng', shortLabel: 'Từ vựng', icon: Layers },
-  { to: '/dictionary', label: 'Từ điển DE–VI', shortLabel: 'Từ điển', icon: Search },
-  { to: '/translation', label: 'Luyện dịch', shortLabel: 'Dịch câu', icon: Languages },
-  { to: '/grammar', label: 'Ngữ pháp', shortLabel: 'Ngữ pháp', icon: BookOpen },
-  { to: '/notebook', label: 'Sổ tay cá nhân', shortLabel: 'Sổ tay', icon: NotebookPen },
-  { to: '/content', label: 'Quản lý nội dung', shortLabel: 'Nội dung', icon: FileEdit },
-  { to: '/mistakes', label: 'Sổ lỗi sai', shortLabel: 'Lỗi sai', icon: ClipboardList },
-  { to: '/ai-studio', label: 'Trợ lý AI & Câu', shortLabel: 'Trợ lý AI', icon: Sparkles },
-  { to: '/studio', label: 'Nghe · Viết · Ausbildung', shortLabel: 'Kỹ năng', icon: Headphones },
-  { to: '/exam', label: 'Kiểm tra & Luyện thi', shortLabel: 'Luyện thi', icon: GraduationCap },
-  { to: '/rewards', label: 'Phần thưởng & Fritz', shortLabel: 'Thưởng', icon: Award },
-  { to: '/result', label: 'Tổng kết bài', shortLabel: 'Kết quả', icon: Trophy },
-  { to: '/settings', label: 'Cài đặt & Đồng bộ', shortLabel: 'Cài đặt', icon: Settings },
+type NavItem = {
+  to: string;
+  label: string;
+  shortLabel: string;
+  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+  end?: boolean;
+  group: 'core' | 'skills' | 'personal';
+};
+
+const ALL_NAV_ITEMS: NavItem[] = [
+  { to: '/', label: 'Tổng quan', shortLabel: 'Trang chủ', icon: Home, end: true, group: 'core' },
+  { to: '/flashcards', label: 'Từ vựng & FSRS', shortLabel: 'Từ vựng', icon: Layers, group: 'core' },
+  { to: '/translation', label: 'Luyện dịch', shortLabel: 'Dịch câu', icon: Languages, group: 'core' },
+  { to: '/grammar', label: 'Ngữ pháp', shortLabel: 'Ngữ pháp', icon: BookOpen, group: 'core' },
+  { to: '/dictionary', label: 'Từ điển DE–VI', shortLabel: 'Từ điển', icon: Search, group: 'core' },
+
+  { to: '/studio', label: 'Nghe · Viết · Ausbildung', shortLabel: 'Kỹ năng', icon: Headphones, group: 'skills' },
+  { to: '/ai-studio', label: 'Trợ lý AI & Câu', shortLabel: 'Trợ lý AI', icon: Sparkles, group: 'skills' },
+  { to: '/exam', label: 'Kiểm tra & Luyện thi', shortLabel: 'Luyện thi', icon: GraduationCap, group: 'skills' },
+  { to: '/map', label: 'Hành trình A1–B2', shortLabel: 'Bản đồ', icon: Compass, group: 'skills' },
+
+  { to: '/mistakes', label: 'Sổ lỗi sai', shortLabel: 'Lỗi sai', icon: ClipboardList, group: 'personal' },
+  { to: '/notebook', label: 'Sổ tay cá nhân', shortLabel: 'Sổ tay', icon: NotebookPen, group: 'personal' },
+  { to: '/rewards', label: 'Phần thưởng & Fritz', shortLabel: 'Thưởng', icon: Award, group: 'personal' },
+  { to: '/content', label: 'Quản lý nội dung', shortLabel: 'Nội dung', icon: FileEdit, group: 'personal' },
+  { to: '/result', label: 'Tổng kết bài', shortLabel: 'Kết quả', icon: Trophy, group: 'personal' },
+  { to: '/settings', label: 'Cài đặt & Sao lưu', shortLabel: 'Cài đặt', icon: Settings, group: 'personal' },
+];
+
+const NAV_GROUPS: { id: NavItem['group']; title: string }[] = [
+  { id: 'core', title: 'Học hằng ngày' },
+  { id: 'skills', title: 'Kỹ năng & AI' },
+  { id: 'personal', title: 'Cá nhân' },
 ];
 
 const MOBILE_BOTTOM_NAV = ALL_NAV_ITEMS.slice(0, 5);
@@ -195,60 +212,63 @@ export const AppShell: React.FC = () => {
       </Dialog>
 
       <div className="flex flex-1 min-w-0">
-        {/* Desktop Sidebar (>= 1024px) */}
+        {/* Desktop Sidebar (>= 1024px) — Sticky full-height, grouped into 3 clean sections */}
         {!focusMode && (
           <aside
             aria-label="Điều hướng chính"
-            className="hidden lg:flex lg:w-[244px] lg:shrink-0 lg:flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-4"
+            className="hidden lg:flex lg:sticky lg:top-0 lg:h-screen lg:w-[236px] lg:shrink-0 lg:flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-3.5 overflow-y-auto"
           >
-            <div className="flex items-center gap-2.5 px-2.5 pb-4 border-b border-[var(--border-subtle)]">
-              <FritzMascot pose="idle" size={40} decorative />
+            <div className="flex items-center gap-2.5 px-2 pb-3 border-b border-[var(--border-subtle)] shrink-0">
+              <FritzMascot pose="idle" size={36} decorative />
               <div className="min-w-0">
-                <div className="font-bold text-base tracking-tight text-[var(--text-primary)] leading-tight">
+                <div className="font-bold text-[15px] tracking-tight text-[var(--text-primary)] leading-tight">
                   DeutschQuest
                 </div>
-                <div className="text-xs text-[var(--text-secondary)] truncate">
-                  A1–B2 · Hành trình Ausbildung
+                <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                  A1–B2 · Ausbildung
                 </div>
               </div>
             </div>
 
-            <nav className="mt-4 flex-1 space-y-1">
-              {ALL_NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    className={({ isActive }) =>
-                      cn(
-                        'min-h-[44px] flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors',
-                        isActive
-                          ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary-ink)]'
-                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]',
-                      )
-                    }
-                  >
-                    <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-                    <span className="truncate">{item.label}</span>
-                  </NavLink>
-                );
-              })}
+            <nav className="mt-3 flex-1 space-y-3.5">
+              {NAV_GROUPS.map((group) => (
+                <div key={group.id} className="space-y-0.5">
+                  <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    {group.title}
+                  </div>
+                  {ALL_NAV_ITEMS.filter((item) => item.group === group.id).map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.end}
+                        className={({ isActive }) =>
+                          cn(
+                            'min-h-[36px] flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[13px] font-semibold transition-colors',
+                            isActive
+                              ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary-ink)]'
+                              : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]',
+                          )
+                        }
+                      >
+                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{item.label}</span>
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              ))}
             </nav>
 
             <button
               type="button"
               onClick={() => setStateDrawerOpen(true)}
-              className="mt-4 w-full text-left rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/65 hover:bg-[var(--bg-subtle)] p-3 text-xs space-y-1 cursor-pointer transition-colors"
+              aria-label="Mở bộ chọn trạng thái Prototype"
+              className="mt-3 shrink-0 w-full flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/55 hover:bg-[var(--bg-subtle)] px-3 py-2 text-[11px] font-semibold text-[var(--text-secondary)] cursor-pointer transition-colors"
             >
-              <div className="flex items-center justify-between font-semibold text-[var(--text-primary)]">
-                <span>Chế độ Local · 0 VND</span>
-                <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
-              </div>
-              <p className="text-[var(--text-secondary)] leading-snug">
-                Không cần đăng nhập · Lưu tiến độ bền vững trên trình duyệt.
-              </p>
+              <span>Local · 0 VND</span>
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </aside>
         )}
@@ -348,20 +368,17 @@ export const AppShell: React.FC = () => {
                   </Link>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => setStateDrawerOpen(true)}
-                  aria-label="Mở bộ chọn trạng thái Prototype"
-                  className={cn(
-                    'hidden sm:inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold cursor-pointer transition-colors',
-                    viewState !== 'normal'
-                      ? 'border-[var(--brand-fox)] bg-[var(--brand-fox-soft)] text-[var(--brand-fox-ink)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]',
-                  )}
-                >
-                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{viewState === 'normal' ? 'Prototype' : `UI: ${viewState}`}</span>
-                </button>
+                {viewState !== 'normal' && (
+                  <button
+                    type="button"
+                    onClick={() => setStateDrawerOpen(true)}
+                    aria-label="Mở bộ chọn trạng thái UI"
+                    className="hidden sm:inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--brand-fox)] bg-[var(--brand-fox-soft)] px-3 text-xs font-semibold text-[var(--brand-fox-ink)] cursor-pointer transition-colors"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>UI: {viewState}</span>
+                  </button>
+                )}
 
                 <button
                   type="button"

@@ -9,6 +9,7 @@ import {
   Plus,
   RotateCw,
   Search,
+  Shuffle,
   Star,
   Trash2,
   Upload,
@@ -128,6 +129,8 @@ export const FlashcardPage: React.FC = () => {
   const [a1Topics, setA1Topics] = useState<A1TopicMeta[]>([]);
   const [selectedTopicId, setSelectedTopicId] = useState<string>('ALL');
   const [importingA1, setImportingA1] = useState(false);
+  const [sessionSeed, setSessionSeed] = useState<number>(() => Math.floor(Date.now() % 1_000_000));
+  const [sessionSize, setSessionSize] = useState<number>(10);
 
   const navigate = useNavigate();
   const { setLastSession, announce, commandOpen } = usePrototype();
@@ -137,18 +140,58 @@ export const FlashcardPage: React.FC = () => {
 
   // Freeze session exercises when vocabItems or practiceMode changes (NEVER re-sort mid-session on cardsMap update!)
   const buildSessionQueue = useCallback(
-    (items: StudyVocabRecord[], mode: ExerciseMode, cardsSnapshot: Record<string, FsrsCardRecord>): GeneratedExerciseItem[] => {
+    (
+      items: StudyVocabRecord[],
+      mode: ExerciseMode,
+      cardsSnapshot: Record<string, FsrsCardRecord>,
+      seed: number,
+      targetSize: number,
+    ): GeneratedExerciseItem[] => {
+      const effectiveSize = items.length <= 5 ? items.length : Math.min(targetSize, items.length);
+
+      // Deterministic Fisher-Yates shuffle keyed by per-session seed (eliminates endless repetition!)
+      const seededShuffle = <T,>(arr: T[], s: number): T[] => {
+        const copy = [...arr];
+        let state = (s ^ 0x9e3779b9) >>> 0;
+        for (let i = copy.length - 1; i > 0; i--) {
+          state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+          const j = state % (i + 1);
+          const tmp = copy[i]!;
+          copy[i] = copy[j]!;
+          copy[j] = tmp;
+        }
+        return copy;
+      };
+
       if (mode === 'Flashcard') {
         const nowIso = new Date().toISOString();
-        const sorted = [...items].sort((a, b) => {
-          const cA = cardsSnapshot[buildFsrsCardId(a.wordId, 'Meaning')];
-          const cB = cardsSnapshot[buildFsrsCardId(b.wordId, 'Meaning')];
-          const dueA = cA ? cA.dueAtUtc <= nowIso : true;
-          const dueB = cB ? cB.dueAtUtc <= nowIso : true;
-          if (dueA !== dueB) return dueA ? -1 : 1;
-          return 0;
+        const dueReviewed: StudyVocabRecord[] = [];
+        const brandNew: StudyVocabRecord[] = [];
+        const notYetDue: StudyVocabRecord[] = [];
+
+        for (const item of items) {
+          const c = cardsSnapshot[buildFsrsCardId(item.wordId, 'Meaning')];
+          if (!c) {
+            brandNew.push(item);
+          } else if (c.dueAtUtc <= nowIso) {
+            dueReviewed.push(item);
+          } else {
+            notYetDue.push(item);
+          }
+        }
+
+        // Priority: 1) Overdue reviewed cards (oldest due first), 2) Fresh unseen words (shuffled), 3) Free review of learned words
+        dueReviewed.sort((a, b) => {
+          const dA = cardsSnapshot[buildFsrsCardId(a.wordId, 'Meaning')]?.dueAtUtc ?? '';
+          const dB = cardsSnapshot[buildFsrsCardId(b.wordId, 'Meaning')]?.dueAtUtc ?? '';
+          return dA.localeCompare(dB);
         });
-        return sorted.slice(0, 5).map((item) => ({
+
+        const freshOrder = items.length <= 5 ? brandNew : seededShuffle(brandNew, seed);
+        const reviewFallback = seededShuffle(notYetDue, seed + 17);
+        const prioritized = [...dueReviewed, ...freshOrder, ...reviewFallback].slice(0, effectiveSize);
+
+        return prioritized.map((item) => ({
           exerciseId: `ex-Flashcard-${item.wordId}`,
           wordId: item.wordId,
           skill: 'Meaning',
@@ -162,19 +205,35 @@ export const FlashcardPage: React.FC = () => {
           generationVersion: GENERATION_VERSION,
         }));
       }
-      return generateExercises(items, mode, 20261218, 6);
+      return generateExercises(items, mode, seed, Math.min(effectiveSize, 10));
     },
     [],
   );
 
-  // Load real UID-scoped decks, personal vocab (including Dictionary-saved words) & FSRS review cards from Dexie
+  // Load real UID-scoped decks, auto-seed 300 real A1 words if user only has starter words, & load FSRS review cards
   useEffect(() => {
     let active = true;
     void (async () => {
-      const [{ decks: loadedDecks, vocabItems: loadedWords }, topics] = await Promise.all([
+      const [starter, topics] = await Promise.all([
         ensureStarterPersonalDeck(effectiveUid),
         loadA1Topics(),
       ]);
+      let { decks: loadedDecks, vocabItems: loadedWords } = starter;
+
+      // Auto-populate the 300 real A1 words on first real browser visit (idempotent bulkPut, StrictMode-safe)
+      if (loadedWords.length < 20 && topics.length > 0) {
+        try {
+          const imported = await importA1Core300VocabIntoDexie(effectiveUid);
+          if (imported > 0) {
+            const refreshed = await ensureStarterPersonalDeck(effectiveUid);
+            loadedDecks = refreshed.decks;
+            loadedWords = refreshed.vocabItems;
+          }
+        } catch {
+          // Graceful fallback in non-browser test environments
+        }
+      }
+
       const db = getUserOfflineDb(effectiveUid);
       const allCards = await db.reviewCards.toArray();
       if (!active) return;
@@ -191,13 +250,15 @@ export const FlashcardPage: React.FC = () => {
           selectedTopicId === 'ALL'
             ? nextWords
             : nextWords.filter((w) => (w as A1VocabItem).topicId === selectedTopicId);
-        setSessionExercises(buildSessionQueue(scoped.length > 0 ? scoped : nextWords, practiceMode, map));
+        setSessionExercises(
+          buildSessionQueue(scoped.length > 0 ? scoped : nextWords, practiceMode, map, sessionSeed, sessionSize),
+        );
       }
     })();
     return () => {
       active = false;
     };
-  }, [effectiveUid, refreshTick, practiceMode, selectedTopicId, buildSessionQueue]);
+  }, [effectiveUid, refreshTick, practiceMode, selectedTopicId, sessionSeed, sessionSize, buildSessionQueue]);
 
   const currentEx = sessionExercises[index] ?? null;
   const currentCard: FsrsCardRecord | null = currentEx
@@ -490,15 +551,12 @@ export const FlashcardPage: React.FC = () => {
       {/* Header & Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <div className="flex flex-wrap items-center gap-2 mb-1">
-            <Badge tone="mint">FSRS-5 Offline · Lưu thật</Badge>
-            <Badge tone="blue" data-testid="due-cards-badge">
-              Đến hạn: {dueCount}/{vocabItems.length} từ
-            </Badge>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             Học từ vựng &amp; Ôn tập FSRS
           </h1>
+          <p className="mt-1 text-xs font-medium text-[var(--text-secondary)]" data-testid="due-cards-badge">
+            Cần ôn / từ mới: <strong className="text-[var(--brand-primary-ink)]">{dueCount}</strong> / {vocabItems.length} từ
+          </p>
         </div>
 
         <div className="flex gap-1.5" role="tablist" aria-label="Chuyển đổi Luyện tập và Quản lý bộ thẻ">
@@ -568,33 +626,73 @@ export const FlashcardPage: React.FC = () => {
 
       {activeTab === 'practice' ? (
         <div className="space-y-4">
-          {a1Topics.length > 0 && vocabItems.length >= 20 && (
+          {/* Compact Study Toolbar: Topic + Session Size + Shuffle Fresh Batch */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor="flashcard-topic-select" className="text-xs font-bold text-[var(--text-secondary)]">
-                Lọc chủ đề A1:
-              </label>
-              <select
-                id="flashcard-topic-select"
-                value={selectedTopicId}
-                onChange={(e) => {
-                  sessionInProgressRef.current = false;
-                  setSelectedTopicId(e.target.value);
-                  setIndex(0);
-                  setFlipped(false);
-                  setSessionRecords({});
-                }}
-                data-testid="flashcard-topic-select"
-                className="min-h-[36px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)]"
-              >
-                <option value="ALL">Tất cả ({vocabItems.length} từ)</option>
-                {a1Topics.map((t) => (
-                  <option key={t.topicId} value={t.topicId}>
-                    {t.titleVi}
-                  </option>
-                ))}
-              </select>
+              {a1Topics.length > 0 && vocabItems.length >= 20 && (
+                <select
+                  id="flashcard-topic-select"
+                  aria-label="Lọc chủ đề A1"
+                  value={selectedTopicId}
+                  onChange={(e) => {
+                    sessionInProgressRef.current = false;
+                    setSelectedTopicId(e.target.value);
+                    setIndex(0);
+                    setFlipped(false);
+                    setSessionRecords({});
+                  }}
+                  data-testid="flashcard-topic-select"
+                  className="min-h-[36px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  <option value="ALL">Tất cả chủ đề ({vocabItems.length} từ)</option>
+                  {a1Topics.map((t) => (
+                    <option key={t.topicId} value={t.topicId}>
+                      {t.titleVi}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {vocabItems.length > 5 && (
+                <select
+                  aria-label="Số từ mỗi phiên"
+                  value={sessionSize}
+                  onChange={(e) => {
+                    sessionInProgressRef.current = false;
+                    setSessionSize(Number(e.target.value));
+                    setIndex(0);
+                    setFlipped(false);
+                    setSessionRecords({});
+                  }}
+                  data-testid="flashcard-size-select"
+                  className="min-h-[36px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  <option value={10}>10 từ / phiên</option>
+                  <option value={15}>15 từ / phiên</option>
+                  <option value={20}>20 từ / phiên</option>
+                </select>
+              )}
             </div>
-          )}
+
+            <button
+              type="button"
+              onClick={() => {
+                sessionInProgressRef.current = false;
+                setSessionSeed((s) => s + 137);
+                setIndex(0);
+                setFlipped(false);
+                setTypedAnswer('');
+                setExerciseFeedback(null);
+                setSessionRecords({});
+                announce('Đã trộn bộ từ vựng mới');
+              }}
+              data-testid="shuffle-batch-btn"
+              className="min-h-[36px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+            >
+              <Shuffle className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
+              <span>Trộn từ mới</span>
+            </button>
+          </div>
           {/* Study Mode Picker (honestly disables modes with 0 eligible items) */}
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Chọn chế độ luyện tập">
             {PRACTICE_MODES.map((m) => {

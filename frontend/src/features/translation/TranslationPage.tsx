@@ -13,6 +13,7 @@ import {
   Loader2,
   Plus,
   Search,
+  Shuffle,
   Sparkles,
 } from 'lucide-react';
 import {
@@ -112,11 +113,14 @@ export const TranslationPage: React.FC = () => {
       if (!active) return;
       setA1Topics(topics);
       setA1Translations(trs);
+      if (trs.length > 0 && !retryItemParam) {
+        setSelectedTopicId((prev) => (prev === 'STARTER' ? 'ALL_A1' : prev));
+      }
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [retryItemParam]);
 
   const bank = useMemo(() => {
     if (selectedTopicId === 'STARTER' || a1Translations.length === 0) {
@@ -384,6 +388,24 @@ export const TranslationPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              if (bank.length <= 1) return;
+              let nextIdx = Math.floor(Math.random() * bank.length);
+              if (nextIdx === itemIndex) nextIdx = (itemIndex + 1) % bank.length;
+              setItemIndex(nextIdx);
+              setDraft('');
+              setAiFeedback(null);
+              setVariantNotice(null);
+            }}
+            data-testid="translation-shuffle-btn"
+          >
+            <Shuffle className="h-4 w-4" aria-hidden="true" />
+            <span>Câu ngẫu nhiên</span>
+          </Button>
           {a1Topics.length > 0 && (
             <select
               aria-label="Chọn bộ câu luyện dịch"

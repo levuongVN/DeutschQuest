@@ -1,7 +1,9 @@
+using System.Text.Json.Serialization;
 using DeutschQuest.Domain.Learning;
 
 namespace DeutschQuest.Domain.Analytics;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum EvidenceConfidence
 {
     InsufficientEvidence,

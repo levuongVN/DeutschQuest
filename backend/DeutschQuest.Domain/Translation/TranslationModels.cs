@@ -1,14 +1,17 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace DeutschQuest.Domain.Translation;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum TranslationDirection
 {
     ViToDe,
     DeToVi
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum TranslationOutcome
 {
     Correct,
@@ -16,6 +19,7 @@ public enum TranslationOutcome
     NeedsReview
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum MistakeCategory
 {
     ARTICLE,

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using DeutschQuest.Api.Auth;
 using DeutschQuest.Api.Middleware;
@@ -63,6 +64,11 @@ builder.Services.AddRateLimiter(options =>
         opt.PermitLimit = 120;
         opt.QueueLimit = 0;
     });
+});
+
+builder.Services.ConfigureHttpJsonOptions(opt =>
+{
+    opt.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
 
 builder.Services.AddOpenApi();

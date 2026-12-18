@@ -300,7 +300,7 @@ export const TranslationPage: React.FC = () => {
         grammarRefs: [],
         isAdvisoryOnly: true,
         fromCache: false,
-        modelUsed: aiQuota?.model ?? 'gemini-2.5-flash',
+        modelUsed: aiQuota?.model ?? 'gemini-flash-lite-latest',
         fallbackReason: 'OFFLINE_OR_UNCONFIGURED',
       });
     } finally {

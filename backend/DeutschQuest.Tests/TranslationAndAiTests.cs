@@ -214,7 +214,7 @@ public sealed class TranslationAndAiTests(TestApiFactory factory) : IClassFixtur
 
         var quota = await client.GetFromJsonAsync<AiQuotaStatusDto>("/api/v1/ai/quota");
         Assert.NotNull(quota);
-        Assert.Equal("gemini-2.5-flash", quota!.Model);
+        Assert.Equal("gemini-flash-lite-latest", quota!.Model);
 
         var evalRes = await client.PostAsJsonAsync("/api/v1/translation/evaluate", new TranslationEvaluateApiRequest(
             ItemId: "tr-api-1",

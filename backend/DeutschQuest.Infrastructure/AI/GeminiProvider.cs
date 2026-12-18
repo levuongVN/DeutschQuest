@@ -18,7 +18,7 @@ public sealed class GeminiProvider(HttpClient httpClient, IOptions<GeminiOptions
         _options.Enabled &&
         !string.IsNullOrWhiteSpace(ResolveApiKey());
 
-    public string ModelName => string.IsNullOrWhiteSpace(_options.Model) ? "gemini-2.5-flash" : _options.Model.Trim();
+    public string ModelName => string.IsNullOrWhiteSpace(_options.Model) ? "gemini-flash-lite-latest" : _options.Model.Trim();
 
     private string? ResolveApiKey()
     {
@@ -63,7 +63,7 @@ public sealed class GeminiProvider(HttpClient httpClient, IOptions<GeminiOptions
             generationConfig = new
             {
                 temperature = 0.1,
-                maxOutputTokens = 700,
+                maxOutputTokens = 1200,
                 responseMimeType = "application/json"
             }
         };
@@ -71,33 +71,44 @@ public sealed class GeminiProvider(HttpClient httpClient, IOptions<GeminiOptions
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(_options.TimeoutSeconds, 3, 30)));
 
-        using var req = new HttpRequestMessage(HttpMethod.Post, endpoint)
-        {
-            Content = JsonContent.Create(payload)
-        };
-        req.Headers.Add("x-goog-api-key", apiKey);
-
         try
         {
-            using var resp = await httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token);
-            var body = await resp.Content.ReadAsStringAsync(timeoutCts.Token);
-
-            if (!resp.IsSuccessStatusCode)
+            for (var attempt = 0; attempt < 2; attempt++)
             {
-                var status = (int)resp.StatusCode;
-                var code = status == 429 ? "AI_RATE_LIMITED" : status == 403 ? "AI_FORBIDDEN" : "AI_HTTP_ERROR";
-                return new AiRawProviderResult(false, null, status, code, $"Gemini HTTP {status}");
+                using var req = new HttpRequestMessage(HttpMethod.Post, endpoint)
+                {
+                    Content = JsonContent.Create(payload)
+                };
+                req.Headers.Add("x-goog-api-key", apiKey);
+
+                using var resp = await httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token);
+                var body = await resp.Content.ReadAsStringAsync(timeoutCts.Token);
+
+                if (!resp.IsSuccessStatusCode)
+                {
+                    var status = (int)resp.StatusCode;
+                    // Bounded single retry on transient Gemini Free Tier 503 burst
+                    if (status == 503 && attempt == 0)
+                    {
+                        await Task.Delay(700, timeoutCts.Token);
+                        continue;
+                    }
+                    var code = status == 429 ? "AI_RATE_LIMITED" : status == 403 ? "AI_FORBIDDEN" : "AI_HTTP_ERROR";
+                    return new AiRawProviderResult(false, null, status, code, $"Gemini HTTP {status}");
+                }
+
+                using var doc = JsonDocument.Parse(body);
+                var text = doc.RootElement
+                    .GetProperty("candidates")[0]
+                    .GetProperty("content")
+                    .GetProperty("parts")[0]
+                    .GetProperty("text")
+                    .GetString();
+
+                return new AiRawProviderResult(true, text, 200, null, null);
             }
 
-            using var doc = JsonDocument.Parse(body);
-            var text = doc.RootElement
-                .GetProperty("candidates")[0]
-                .GetProperty("content")
-                .GetProperty("parts")[0]
-                .GetProperty("text")
-                .GetString();
-
-            return new AiRawProviderResult(true, text, 200, null, null);
+            return new AiRawProviderResult(false, null, 503, "AI_HTTP_ERROR", "Gemini HTTP 503");
         }
         catch (OperationCanceledException)
         {

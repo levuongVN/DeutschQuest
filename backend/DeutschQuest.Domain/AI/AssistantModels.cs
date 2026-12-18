@@ -1,7 +1,10 @@
 using System.Text.Json;
 
+using System.Text.Json.Serialization;
+
 namespace DeutschQuest.Domain.AI;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum AssistantIntent
 {
     ExplainWord,

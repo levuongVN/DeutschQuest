@@ -30,7 +30,7 @@ public sealed class FirebaseAdminTokenVerifier : IFirebaseTokenVerifier
             app = FirebaseApp.GetInstance(appName) ?? FirebaseApp.Create(new AppOptions
             {
                 ProjectId = opts.ProjectId,
-                Credential = opts.AllowEmulator
+                Credential = (opts.AllowEmulator || opts.LocalNoFirebaseMode)
                     ? GoogleCredential.FromAccessToken("emulator-unused-token")
                     : GoogleCredential.GetApplicationDefault()
             }, appName);

@@ -23,7 +23,6 @@ public sealed class FirebaseAuthMiddleware(RequestDelegate next)
 {
     public async Task InvokeAsync(
         HttpContext context,
-        IFirebaseTokenVerifier tokenVerifier,
         IOptions<FirebaseOptions> options,
         IHostEnvironment environment)
     {
@@ -61,6 +60,7 @@ public sealed class FirebaseAuthMiddleware(RequestDelegate next)
             throw new UnauthorizedPrincipalException("Bearer token rỗng.");
         }
 
+        var tokenVerifier = context.RequestServices.GetRequiredService<IFirebaseTokenVerifier>();
         var principal = await tokenVerifier.VerifyIdTokenAsync(token, context.RequestAborted);
         var allowlist = options.Value.GetAllowedUidSet();
 

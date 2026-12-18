@@ -95,3 +95,11 @@ P00-02 tiếp nối: kiểm tra mục tiếng Đức, nghĩa, hình thái và ol
 | `docker build -f backend/Dockerfile -t deutschquest-api:phase3 .` + smoke test container | **PASS** | Build thành công (`5.5s`, context `3.14 kB`); container trả `/health -> 200 OK`, `/api/v1/me -> 401 Unauthorized`. |
 | Live Google Sign-in & Firebase Hosted Firestore | **BLOCKED** | Chưa tạo Firebase Hosted project thật, chưa kích hoạt billing, giữ 0 VND. |
 | Live Gemini AI & Cloud Deploy | **NOT RUN / BLOCKED** | Thuộc Phase 7A/7B và Phase 9; không gọi AI hay deploy cloud trong Phase 3. |
+
+## Kiểm chứng Phase 4 · Offline Dictionary, 3-Layer Search & Pack Lifecycle (18/12/2026)
+
+| Lệnh / Hạng mục | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| `cd frontend && npm run lint && npm run typecheck && npm run build` | **PASS** | ESLint `0E/0W`, `tsc --noEmit` `0E`, Vite PWA build `0W` (phục vụ `/packs/v0.1.0-alpha/**` kèm `CacheFirst` SW). |
+| `cd frontend && CI=true npm test` | **PASS (18/18)** | `PrototypeApp.test.tsx` (`8/8`) + `OfflineSyncAndSettings.test.tsx` (`6/6`) + `DictionaryPackAndSearch.test.tsx` (`4/4` trên shard thật `v0.1.0-alpha`: cài đặt 2 gói `2.066` lexemes / `4.666` form keys / `1.765` VI-reverse / `470` Tatoeba với SHA-256 & exact count; từ chối shard bị sửa 1 byte & rollback bảo toàn bản cũ; chuyển tự `zwoelfjaehriger→zwölfjähriger`, form index, VI-DE reverse, `missingViLabel` trung thực; Personal Override ưu tiên cao nhất, không sửa `DeutschQuest_Public`, cô lập UID A/B). |
+| `E2E_FRONTEND_URL=http://127.0.0.1:4173 node frontend/e2e/run-phase4-e2e.mjs` | **PASS (6/6)** | `P4-E2E-01` Nạp thật 2 gói alpha vào Dexie kèm attribution `CC BY-SA 4.0 / CC BY 2.0 FR`; `P4-E2E-02` Tắt mạng (`setOffline(true)`) tra cứu DE-VI / chuyển tự umlaut / VI-DE reverse thành công; `P4-E2E-03` Personal Override hoạt động offline; `P4-E2E-04` **Benchmark 25 truy vấn offline ấm: `p50=31.7ms`, `p95=69.8ms`, `max=72.2ms` (đạt mục tiêu `< 200ms`)**; `P4-E2E-05` `QuickLookupDrawer` dùng chung trong `/translation` tra cứu Dexie offline và giữ nguyên bản nháp; `P4-E2E-06` Mobile `390×844` `0` overflow. [benchmark.json](../reports/ui-phase4/benchmark.json) · [SCREENSHOT_INDEX.md](../reports/ui-phase4/SCREENSHOT_INDEX.md). |

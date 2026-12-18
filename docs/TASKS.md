@@ -39,4 +39,13 @@
 | P03-04 / F06,F07 | Retention 180 ngày (ứng viên compaction, chặn khi thiếu device ACK hoặc offline >180 ngày, không TTL/cron trả phí/auto-delete), `410 Gone` stale epoch/expired receipt + checkpoint rebase, backup JSON SHA-256 tải về máy, restore dry-run (`0` ghi DB) + confirmed restore chống cross-UID. [DATA_RETENTION.md](DATA_RETENTION.md) | **DONE · PASS** |
 | P03-05 / F03,F06 | Vertical slice Settings & User Profile thật lưu qua API → Firestore Emulator (RHF+Zod, theme Light/Dark/System, curriculum contract `editionVerified: false`, sync/pending/conflict/backup/restore/logout UI, 13 ảnh Playwright Desktop/Mobile Light/Dark). [SettingsPage.tsx](../frontend/src/features/settings/SettingsPage.tsx) · [SCREENSHOT_INDEX.md](../reports/ui-phase3/SCREENSHOT_INDEX.md) | **DONE (Emulator-ready) · PASS** |
 
-[Chi tiết Phase 3](prompt-kit/phases/PHASE_03.md). Dừng tại **Gate 3 — WAITING FOR EXTERNAL REVIEW** (chưa triển khai Phase 4).
+[Chi tiết Phase 3](prompt-kit/phases/PHASE_03.md). **Gate 3 đã đóng (`DONE & VERIFIED · Emulator-ready`, commit `d0cf7f1`).**
+
+## Phase 4 · Offline Dictionary, 3-Layer Search & Pack Lifecycle (DONE & VERIFIED)
+
+| ID | Tiêu chí và bằng chứng | Trạng thái |
+|---|---|---|
+| P04-01 / D03 | Nạp 2 gói thật `v0.1.0-alpha` vào `DeutschQuest_Public` (v2), kiểm SHA-256/kích thước/exact count, progress/cancel/retry, kích hoạt nguyên tử & rollback giữ nguyên bản cũ khi shard hỏng. [dictionaryPackLoader.ts](../frontend/src/lib/dictionaryPackLoader.ts) | **DONE & VERIFIED** |
+| P04-02 / D04,D05 | Tra cứu 3 tầng (Cá nhân > Core > Extended), DE-VI / VI-DE / DE-EN, NFC, chuyển tự `ae/oe/ue/ss` thứ cấp, `formIndex` (4.666 khóa), `viReverseIndex` (1.765 khóa), bounded fuzzy, dán nhãn thiếu nghĩa Việt trung thực. [dictionarySearch.ts](../frontend/src/lib/dictionarySearch.ts) | **DONE & VERIFIED** |
+| P04-03 / D05,D06 | Nâng cấp [DictionaryPage.tsx](../frontend/src/features/dictionary/DictionaryPage.tsx) & [QuickLookupDrawer.tsx](../frontend/src/components/dictionary/QuickLookupDrawer.tsx) (dùng chung trong `TranslationPage.tsx`), Personal Overlay lưu vào `DeutschQuest_User_<uid>.customWords` + `outbox`, hiện attribution `CC BY-SA 4.0 / CC BY 2.0 FR`, ví dụ Tatoeba, TTS fallback IPA. | **DONE & VERIFIED** |
+| P04-04 / D03..D06 | Vitest `18/18 PASS` (gồm rollback shard hỏng & UID isolation), Playwright `6/6 PASS` khi offline hoàn toàn, benchmark ấm **`p50=31.7ms`, `p95=69.8ms` (`< 200ms`)**, 4 ảnh thật Desktop/Mobile Light/Dark. [benchmark.json](../reports/ui-phase4/benchmark.json) | **DONE & VERIFIED** |

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.1.0",
+  "datasetVersion": "v0.1.0-alpha",
+  "licenseGroup": "cc-by-tatoeba",
+  "sources": [
+    {
+      "sourceId": "S7",
+      "name": "Tatoeba VI-DE sentences",
+      "license": "CC BY 2.0 FR / CC0",
+      "attribution": "Tatoeba contributors (CC BY 2.0 FR) — attribution per sentence ID and owner",
+      "obligations": "Giữ nguyên sentenceId hai phía, tác giả và liên kết tatoeba.org; loại bỏ câu khuyết đầu mút hoặc vô danh nếu thiếu quyền."
+    }
+  ],
+  "recordCounts": {
+    "lexemes": 0,
+    "senses": 0,
+    "forms": 0,
+    "sentencePairs": 470,
+    "reviewedCoreEntries": 0
+  },
+  "shards": [
+    {
+      "id": "sentences-0001",
+      "kind": "sentences",
+      "path": "shards/sentences-0001.json.gz",
+      "encoding": "gzip+json",
+      "compressedBytes": 41017,
+      "uncompressedBytes": 202519,
+      "sha256": "df2fed7ffdc977a2618ec410d4d082cc533b71493d32906a90cf241248b1832d",
+      "recordCount": 470
+    }
+  ],
+  "previousVersionMigrationMap": {},
+  "canonicalContentSha256": "bfd21ad6fbab4c1318ad2a9bf5e8661c04389fb12c556e32dfc8bbedd00e8828"
+}

@@ -23,6 +23,15 @@ Tài liệu chung cho QUALITY_GATES và ACCEPTANCE_CRITERIA.
 | `P03-04` Retention 180 ngày, Checkpoint `410`, Backup JSON SHA-256 & Restore Dry-run/Confirm | **PASS** | Unit + Live Emulator (`Count()` aggregation tiết kiệm quota Spark) + Playwright `E2E-05` (dry-run `0` writes) & **`E2E-05b` (Confirmed Restore `replace`, `confirmed=true`)**: chặn compaction khi thiết bị thiếu ACK hoặc offline >180 ngày, từ chối stale epoch/expired cursor bằng `410`, backup SHA-256 chống cross-UID. |
 | `P03-05` Settings & User Profile vertical slice thật | **PASS (Emulator)** | Playwright `11/11 PASS` (`E2E-01`..`E2E-09` + `E2E-05b`) + 13 ảnh chụp thật Desktop/Mobile Light/Dark tại [SCREENSHOT_INDEX.md](../reports/ui-phase3/SCREENSHOT_INDEX.md); curriculum contract giữ trung thực `editionVerified: false`. |
 
+## Gate 4 · Offline Dictionary, 3-Layer Search & Pack Lifecycle (Phase 4 · 18/12/2026) — DONE & VERIFIED
+
+| Tiêu chí Phase 4 (`P04-01`..`P04-04`) | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| `P04-01` Package import, SHA-256/size/count verify, cancel/retry, atomic activation & rollback | **PASS** | [dictionaryPackLoader.ts](../frontend/src/lib/dictionaryPackLoader.ts): xử lý cả raw gzip (kiểm SHA-256) và `Content-Encoding: gzip` (kiểm `uncompressedBytes` + exact `recordCount`), rollback giữ nguyên bản cũ khi shard hỏng (`DictionaryPackAndSearch.test.tsx`). |
+| `P04-02` 3-layer search (Personal > Core > Extended), NFC, umlaut translit, form & VI-DE reverse | **PASS** | [dictionarySearch.ts](../frontend/src/lib/dictionarySearch.ts): `Maße` vs `Masse` chuẩn NFC, chuyển tự `ae/oe/ue/ss` thứ cấp, tra form `4.666` khóa, đảo Việt–Đức `1.765` khóa, bounded fuzzy, dán nhãn trung thực khi thiếu nghĩa Việt. |
+| `P04-03` Dictionary UI, Shared `QuickLookupDrawer` & Personal Overlay | **PASS** | [DictionaryPage.tsx](../frontend/src/features/dictionary/DictionaryPage.tsx), [QuickLookupDrawer.tsx](../frontend/src/components/dictionary/QuickLookupDrawer.tsx), [TranslationPage.tsx](../frontend/src/features/translation/TranslationPage.tsx): ghi đè cá nhân lưu vào `DeutschQuest_User_<uid>.customWords` + `outbox`, không sửa gói gốc, hiện attribution `CC BY-SA 4.0 / CC BY 2.0 FR`, TTS fallback IPA. |
+| `P04-04` Offline QA & Warm Search Latency Benchmark (`p95 < 200ms`) | **PASS** | Vitest `18/18 PASS`; Playwright `6/6 PASS` (`setOffline(true)`), **warm `p50=31.7ms`, `p95=69.8ms`, `max=72.2ms`** (`n=25`). [benchmark.json](../reports/ui-phase4/benchmark.json) · [SCREENSHOT_INDEX.md](../reports/ui-phase4/SCREENSHOT_INDEX.md). |
+
 ## Tổng hợp 4 Readiness Gates toàn dự án
 1. **Tool / Pipeline-ready (Gate 1):** **PASS** (Alpha Package-ready; full corpus expansion tách riêng).
 2. **UI-approved (Gate 2 · `P02-04`):** **PASS — OWNER-APPROVED (18/12/2026)**.

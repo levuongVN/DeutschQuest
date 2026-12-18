@@ -1,12 +1,14 @@
-# Bàn giao chốt Gate 3 (Phase 3 · Emulator-ready) · 18/12/2026 — Sẵn sàng sang Phase 4
+# Bàn giao chốt Phase 4 (Offline Dictionary, Search & Packs) · 18/12/2026
 
-## 1. Trạng thái Readiness Gates
-1. **Tool / Pipeline-ready (Gate 1 · Phase 1.1):** **DONE & VERIFIED** (Alpha Package-ready; full corpus expansion tách riêng).
-2. **UI-approved (Gate 2 · Phase 2.1 / `P02-04`):** **DONE & VERIFIED — OWNER-APPROVED (18/12/2026)**.
-3. **Full-stack Emulator-ready (Gate 3 · Phase 3 / `P03-01`..`P03-05` + Gate 3 Hardening):** **DONE & VERIFIED (Emulator-ready)**.
-   - Đã khắc phục toàn bộ 3 hạng mục kỹ thuật từ lượt Audit độc lập: Firestore `Count()` aggregation cho `GetRecordCountsAsync`, trả `410 Gone` khi `cursor` không tồn tại ở `PullChangesAsync`, bổ sung Job 3 `firebase-emulator-integration` vào `.github/workflows/ci.yml`, thêm test multi-tab leader lock (`14/14` Vitest sạch warning) và `E2E-05b` Confirmed Restore (`11/11` Playwright E2E full-stack PASS).
-4. **Content-ready (Phase 8.5):** **BLOCKED** (`0/300` A1 reviewed; 10 mục alpha vẫn là `Draft`).
-5. **Live Integration / Production-ready (Firebase Hosted + Gemini Live + Phase 9):** **BLOCKED** (tạm chưa thiết lập Firebase Hosted theo yêu cầu chủ dự án; chi phí thực tế `0 VND`).
+## 1. Trạng thái các Phase & Readiness Gates
+- **Phase 0–2.1:** `DONE & VERIFIED` (UI Owner-Approved).
+- **Phase 3 (Gate 3 — Full-stack Emulator-ready):** `DONE & VERIFIED` (commit `d0cf7f1`).
+- **Phase 4 (Gate 4 — Offline Dictionary, 3-Layer Search & Pack Lifecycle):** **`DONE & VERIFIED`**.
+  - Nạp 2 gói thật `v0.1.0-alpha` (`2.066` mục từ, `6.081` hình thái, `470` câu Tatoeba) vào Dexie `DeutschQuest_Public`, có SHA-256/count verify, cancel/retry, rollback nguyên tử khi shard hỏng.
+  - Tra cứu offline 3 tầng (Cá nhân > Core > Extended) DE-VI / VI-DE / DE-EN, chuyển tự umlaut thứ cấp, form index, đảo Việt–Đức, Personal Overlay cô lập theo UID và `QuickLookupDrawer` dùng chung trong `/translation`.
+  - Kết quả đo thực tế: Vitest `18/18 PASS`, Playwright offline `6/6 PASS`, **warm search `p50=31.7ms`, `p95=69.8ms` (`< 200ms`)**.
+- **Định hướng triển khai cá nhân:** Chủ dự án xác nhận ưu tiên chạy local / Tailscale (không cần tốn phí cloud hay gấp rút Firebase Hosted).
+- **Content-ready (Phase 8.5):** `BLOCKED` (`0/300` A1 reviewed; 10 mục alpha vẫn là `Draft`).
 
-## 2. Nhiệm vụ kế tiếp đề xuất
-- **Bước kế tiếp ngay sau khi commit chốt Gate 3:** Triển khai **Phase 4 — Dictionary Integration (`P1` / `T1.1–T1.4`)**: nạp 2 gói `v0.1.0-alpha` (`cc-by-sa-wiktionary` + `cc-by-tatoeba`, kiểm manifest/SHA-256/rollback) vào Dexie `DeutschQuest_Public` và nối `DictionaryPage` vào tra cứu `exact`/`prefix`/`form`/`vi-reverse` offline thật thay cho `PROTOTYPE_LEXEMES`.
+## 2. Bước tiếp theo đề xuất
+- **Phase 5 — Learning Core & Progress (`P2` / `V01–V05`):** Nối lưu bền vững Dexie + `.NET API` cho Flashcards, FSRS riêng theo kỹ năng, Vocabulary Decks (lấy cả từ đã lưu từ Từ điển Phase 4!), Translation attempts và Lesson Result/Dashboard tiến độ thật.

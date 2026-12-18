@@ -19,8 +19,12 @@ Mọi đường dẫn đều suy ra từ `AuthenticatedPrincipal.Uid` sau khi x�
 **Collections học tập dự kiến cho Phase 5–8 (chưa ghi trong Phase 3, bảo toàn theo hợp đồng retention):**
 `decks`, `vocabulary`, `customWords`, `reviewCards`, `reviewHistory`, `grammarProgress`, `translationAttempts`, `mistakes`, `notes`, `bookmarks`, `dailyStats`, `monthlyStats`, `studySessions`, `achievements`, `inventory`, `aiUsage`.
 
-## 2. Dexie IndexedDB (Client Offline-first)
-- **`DeutschQuest_Public`:** Chỉ chứa metadata/shard dictionary công khai (`packs`), không bao giờ chứa dữ liệu cá nhân.
-- **`DeutschQuest_User_{uid}`:** Cô lập hoàn toàn theo UID (`settings`, `outbox`, `syncMeta`, `deviceMeta`, `conflicts`, `backupStaging`).
-  - `outbox`: khóa chính `operationId`, chỉ mục `queuedAtUtc, entityType, entityId`.
-  - `conflicts`: khóa chính `conflictId`, lưu cả `localPayload` và `serverSnapshot` để người dùng quyết định.
+## 2. Dexie IndexedDB (Client Offline-first · Schema v2 — Phase 4)
+- **`DeutschQuest_Public` (v2 — chỉ chứa dữ liệu công khai, không có dữ liệu cá nhân):**
+  - `packs`: `packId, datasetVersion, licenseGroup` (lưu `activePackVersion`, `canonicalSha256`, `recordCounts`, `sources` để chuyển đổi phiên bản nguyên tử và rollback khi shard hỏng).
+  - `lexemes`: `pk (packVersion::lexemeId), packVersion, lexemeId, [packVersion+lexemeId], [packVersion+searchCasefold], [packVersion+searchUmlautFold], pos, sourceId` (2.066 mục từ thật).
+  - `exactIndex`, `prefixIndex`, `formIndex`, `viReverseIndex`: `id (packVersion::key), packVersion, [packVersion+key]` (phục vụ tra cứu chính xác, tiền tố, hình thái 4.666 khóa và đảo Việt–Đức 1.765 khóa).
+  - `sentences`: `pk, packVersion, pairId` (470 cặp câu song ngữ Tatoeba kèm attribution).
+- **`DeutschQuest_User_{uid}` (v2 — cô lập hoàn toàn theo UID):**
+  - Phase 3: `settings`, `outbox`, `syncMeta`, `deviceMeta`, `conflicts`, `backupStaging`.
+  - Phase 4: `customWords` (`wordId, linkedLexemeId, lemmaNfc, searchCasefold, savedToDeck, updatedAtUtc`) — lưu ghi đè nghĩa cá nhân và từ đã lưu mà **không bao giờ sửa đổi `DeutschQuest_Public`**, đồng thời xếp vào `outbox` (`entityType: "customWord"`) để đồng bộ.

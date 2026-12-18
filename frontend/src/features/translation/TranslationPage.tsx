@@ -13,11 +13,11 @@ import {
 } from 'lucide-react';
 import {
   PROTOTYPE_GRAMMAR_LESSONS,
-  PROTOTYPE_LEXEMES,
   PROTOTYPE_TRANSLATIONS,
 } from '@/data/prototypeFixtures';
-import { ArticlePill, Badge, Button, ProgressBar } from '@/components/ui/Primitives';
+import { Badge, Button, ProgressBar } from '@/components/ui/Primitives';
 import { Dialog, SheetContent } from '@/components/ui/sheet';
+import { QuickLookupDrawer } from '@/components/dictionary/QuickLookupDrawer';
 import { usePrototype, type SessionMistake } from '@/context/PrototypeContext';
 
 const UMLAUT_CHARS = ['ä', 'ö', 'ü', 'Ä', 'Ö', 'Ü', 'ß'] as const;
@@ -45,7 +45,6 @@ export const TranslationPage: React.FC = () => {
   const [resultsById, setResultsById] = useState<Record<string, TranslationItemResult>>({});
   const [dictDrawerOpen, setDictDrawerOpen] = useState(false);
   const [grammarDrawerOpen, setGrammarDrawerOpen] = useState(false);
-  const [drawerQuery, setDrawerQuery] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const pendingCaretRef = useRef<number | null>(null);
   const navigate = useNavigate();
@@ -171,13 +170,6 @@ export const TranslationPage: React.FC = () => {
     });
     navigate('/result');
   };
-
-  const drawerMatches = PROTOTYPE_LEXEMES.filter(
-    (w) =>
-      !drawerQuery.trim() ||
-      w.lemma.toLowerCase().includes(drawerQuery.toLowerCase()) ||
-      w.meaningVi.toLowerCase().includes(drawerQuery.toLowerCase()),
-  );
 
   const completedCount = Object.keys(resultsById).length;
 
@@ -363,38 +355,8 @@ export const TranslationPage: React.FC = () => {
         </span>
       </div>
 
-      {/* Inline Dictionary Drawer (Radix Dialog: focus trap + Escape + focus restore; preserves draft!) */}
-      <Dialog open={dictDrawerOpen} onOpenChange={setDictDrawerOpen}>
-        <SheetContent
-          side="right"
-          title="Tra từ nhanh trong bài dịch"
-          description="Bản nháp và tiến độ của bạn được giữ nguyên khi tra từ."
-          closeLabel="Đóng ngăn kéo tra từ"
-        >
-          <div className="space-y-4">
-            <input
-              type="search"
-              value={drawerQuery}
-              onChange={(e) => setDrawerQuery(e.target.value)}
-              placeholder="Gõ từ cần tra (vd: heißen, wohnen, sprechen)..."
-              aria-label="Tìm từ trong ngăn kéo"
-              className="w-full min-h-[44px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)]"
-            />
-            <div className="space-y-2.5">
-              {drawerMatches.map((w) => (
-                <div key={w.id} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <ArticlePill article={w.article} compact />
-                    <span className="font-bold text-[var(--text-primary)]" lang="de">{w.lemma}</span>
-                    <span className="text-xs font-mono text-[var(--text-muted)]">{w.ipa}</span>
-                  </div>
-                  <div className="text-sm text-[var(--text-secondary)]">{w.meaningVi}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </SheetContent>
-      </Dialog>
+      {/* Shared Offline Dictionary Quick Lookup Drawer (preserves draft, hints & focus restore!) */}
+      <QuickLookupDrawer open={dictDrawerOpen} onOpenChange={setDictDrawerOpen} />
 
       {/* Inline Grammar Drawer (Radix Dialog: preserves draft, hintStep & itemIndex!) */}
       <Dialog open={grammarDrawerOpen} onOpenChange={setGrammarDrawerOpen}>

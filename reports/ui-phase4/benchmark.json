@@ -1,0 +1,70 @@
+{
+  "ranAtUtc": "2026-12-18T13:04:31.289Z",
+  "queryCount": 25,
+  "p50Ms": 31.7,
+  "p95Ms": 69.8,
+  "maxMs": 72.2,
+  "targetP95Ms": 200,
+  "results": [
+    {
+      "name": "P4-E2E-01 Real v0.1.0-alpha packs downloaded, SHA-256 verified & imported to Dexie",
+      "passed": true,
+      "details": "2.066 mục từ· 6.081 hình thái· 470 câu Tatoeba· 564 KiB nénTrống 10240.0 MiBGhi công: Wiktionary (CC BY-SA 4.0) · Tatoeba (CC BY 2.0 FR)"
+    },
+    {
+      "name": "P4-E2E-02 Offline search (umlaut translit + VI-DE reverse + DE-VI exact) works with network disabled",
+      "passed": true,
+      "details": "zwoelfjaehriger->zwölfjähriger OK; VI-DE \"sinh cách\" hits=1; DE-VI \"Sonntags\" OK"
+    },
+    {
+      "name": "P4-E2E-03 Personal override wins without modifying public pack (offline)",
+      "passed": true,
+      "details": "Verified personal-overlay-banner active immediately"
+    },
+    {
+      "name": "P4-E2E-04 Warm offline search latency benchmark (p95 < 200ms)",
+      "passed": true,
+      "details": "n=25, p50=31.7ms, p95=69.8ms, max=72.2ms"
+    },
+    {
+      "name": "P4-E2E-05 Shared QuickLookupDrawer inside /translation searches real Dexie offline & preserves draft",
+      "passed": true,
+      "details": "Drawer queried real Dexie offline and preserved translation draft"
+    },
+    {
+      "name": "P4-E2E-06 Mobile 390x844 responsive Dictionary (zero horizontal overflow)",
+      "passed": true,
+      "details": "overflow=false"
+    }
+  ],
+  "screenshots": [
+    {
+      "fileName": "dictionary-desktop-light.png",
+      "relativePath": "reports/ui-phase4/screenshots/dictionary-desktop-light.png",
+      "viewport": "1280x800",
+      "theme": "light",
+      "screen": "Offline Dictionary (Real Alpha Pack)"
+    },
+    {
+      "fileName": "dictionary-desktop-dark.png",
+      "relativePath": "reports/ui-phase4/screenshots/dictionary-desktop-dark.png",
+      "viewport": "1280x800",
+      "theme": "dark",
+      "screen": "Offline Dictionary (Real Alpha Pack)"
+    },
+    {
+      "fileName": "dictionary-mobile-light.png",
+      "relativePath": "reports/ui-phase4/screenshots/dictionary-mobile-light.png",
+      "viewport": "390x844",
+      "theme": "light",
+      "screen": "Offline Dictionary (Mobile)"
+    },
+    {
+      "fileName": "dictionary-mobile-dark.png",
+      "relativePath": "reports/ui-phase4/screenshots/dictionary-mobile-dark.png",
+      "viewport": "390x844",
+      "theme": "dark",
+      "screen": "Offline Dictionary (Mobile)"
+    }
+  ]
+}

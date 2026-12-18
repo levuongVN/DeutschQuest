@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   CheckCircle2,
   Download,
@@ -573,81 +573,204 @@ export const FlashcardPage: React.FC = () => {
               </div>
 
               {practiceMode === 'Flashcard' ? (
-                <motion.div
-                  key={currentEx.exerciseId}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.18 }}
-                  className="dq-card p-6 sm:p-8 space-y-6"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <ArticlePill article={currentEx.item.article ?? null} />
-                      <Badge tone="neutral">{currentEx.item.pos}</Badge>
-                      <Badge tone="blue">{currentEx.item.level}</Badge>
-                    </div>
+                <div className="space-y-4">
+                  {/* Stacked-deck + horizontal slide-switch container (Todaii-style) */}
+                  <div className="relative" style={{ perspective: '1200px' }}>
+                    {/* Subtle physical deck layers behind active card */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-4 -bottom-2.5 h-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/70"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-8 -bottom-4 h-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/40"
+                    />
 
-                    <button
-                      type="button"
-                      onClick={() => speakGerman(currentEx.prompt)}
-                      aria-label={`Phát âm ${currentEx.prompt}`}
-                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--brand-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
-                    >
-                      {hasSpeech ? <Volume2 className="h-5 w-5" aria-hidden="true" /> : <VolumeX className="h-5 w-5" aria-hidden="true" />}
-                    </button>
-                  </div>
-
-                  <div className="py-6 text-center space-y-2">
-                    <div className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)]" lang="de">
-                      {currentEx.prompt}
-                    </div>
-                    {currentEx.item.plural && (
-                      <div className="text-sm text-[var(--text-secondary)]" lang="de">
-                        Pl.: {currentEx.item.plural}
-                      </div>
-                    )}
-                    {audioStatus && <p className="text-xs text-[var(--text-muted)]">{audioStatus}</p>}
-                  </div>
-
-                  {!flipped ? (
-                    <div className="text-center">
-                      <Button type="button" size="lg" onClick={() => setFlipped(true)}>
-                        <RotateCw className="h-4 w-4" aria-hidden="true" />
-                        <span>Lật thẻ xem nghĩa</span>
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="space-y-5 border-t border-[var(--border-subtle)] pt-5">
-                      <div className="text-center space-y-1.5">
-                        <div className="text-2xl font-bold text-[var(--brand-primary-ink)]">
-                          {currentEx.expectedAnswer}
-                        </div>
-                        {currentEx.item.exampleDe && (
-                          <p className="text-sm text-[var(--text-primary)]" lang="de">{currentEx.item.exampleDe}</p>
-                        )}
-                        {currentEx.item.exampleVi && (
-                          <p className="text-xs text-[var(--text-secondary)]">{currentEx.item.exampleVi}</p>
-                        )}
-                      </div>
-
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        {RATINGS.map((r) => (
-                          <button
-                            key={r.key}
-                            type="button"
-                            onClick={() => handleFlashcardRate(r.key)}
-                            className={`min-h-[56px] rounded-xl border-2 px-3 py-2 text-center transition-colors cursor-pointer ${r.toneClass}`}
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={currentEx.exerciseId}
+                        initial={{ opacity: 0, x: 44, rotate: 1.5 }}
+                        animate={{ opacity: 1, x: 0, rotate: 0 }}
+                        exit={{ opacity: 0, x: -44, rotate: -1.5 }}
+                        transition={{ duration: 0.2, ease: 'easeOut' }}
+                        className="relative"
+                      >
+                        {/* 3D Flip wrapper */}
+                        <motion.div
+                          animate={{ rotateY: flipped ? 180 : 0 }}
+                          transition={{ type: 'spring', stiffness: 260, damping: 24, mass: 0.85 }}
+                          style={{ transformStyle: 'preserve-3d' }}
+                          className="relative min-h-[290px] sm:min-h-[310px] grid"
+                          data-testid="flashcard-3d-inner"
+                        >
+                          {/* FRONT FACE */}
+                          <div
+                            onClick={() => setFlipped(true)}
+                            style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
+                            className={`col-start-1 row-start-1 dq-card p-6 sm:p-8 flex flex-col justify-between gap-5 select-none cursor-pointer transition-shadow hover:shadow-md ${
+                              flipped ? 'pointer-events-none' : ''
+                            }`}
                           >
-                            <div className="text-sm font-bold">{r.label}</div>
-                            <div className="text-[11px] opacity-80">
-                              {fsrsPreview?.[r.key] ?? ''} · phím {r.shortcut}
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <ArticlePill article={currentEx.item.article ?? null} />
+                                <Badge tone="neutral">{currentEx.item.pos}</Badge>
+                                <Badge tone="blue">{currentEx.item.level}</Badge>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  speakGerman(currentEx.prompt);
+                                }}
+                                aria-label={`Phát âm ${currentEx.prompt}`}
+                                tabIndex={flipped ? -1 : 0}
+                                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--brand-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                              >
+                                {hasSpeech ? (
+                                  <Volume2 className="h-5 w-5" aria-hidden="true" />
+                                ) : (
+                                  <VolumeX className="h-5 w-5" aria-hidden="true" />
+                                )}
+                              </button>
                             </div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+
+                            <div className="py-4 text-center space-y-2">
+                              <div
+                                className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)]"
+                                lang="de"
+                              >
+                                {currentEx.prompt}
+                              </div>
+                              {currentEx.item.plural && (
+                                <div className="text-sm text-[var(--text-secondary)]" lang="de">
+                                  Pl.: {currentEx.item.plural}
+                                </div>
+                              )}
+                              {audioStatus && <p className="text-xs text-[var(--text-muted)]">{audioStatus}</p>}
+                            </div>
+
+                            <div className="flex flex-col items-center gap-2">
+                              <Button
+                                type="button"
+                                size="lg"
+                                tabIndex={flipped ? -1 : 0}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setFlipped(true);
+                                }}
+                              >
+                                <RotateCw className="h-4 w-4" aria-hidden="true" />
+                                <span>Lật thẻ xem nghĩa</span>
+                              </Button>
+                              <span className="text-[11px] text-[var(--text-muted)]">
+                                Chạm vào thẻ hoặc nhấn phím Space để lật
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* BACK FACE */}
+                          <div
+                            onClick={() => setFlipped(false)}
+                            style={{
+                              backfaceVisibility: 'hidden',
+                              WebkitBackfaceVisibility: 'hidden',
+                              transform: 'rotateY(180deg)',
+                            }}
+                            className={`col-start-1 row-start-1 dq-card border-[var(--brand-primary)]/45 bg-[var(--bg-surface)] p-6 sm:p-8 flex flex-col justify-between gap-5 cursor-pointer ${
+                              !flipped ? 'pointer-events-none' : ''
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <Badge tone="mint">Mặt sau · Nghĩa &amp; Ví dụ</Badge>
+                                <span className="text-xs font-semibold text-[var(--text-muted)]" lang="de">
+                                  {currentEx.prompt}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    speakGerman(currentEx.item.exampleDe || currentEx.prompt);
+                                  }}
+                                  aria-label={`Đọc ví dụ ${currentEx.prompt}`}
+                                  tabIndex={flipped ? 0 : -1}
+                                  className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--brand-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                                >
+                                  {hasSpeech ? (
+                                    <Volume2 className="h-4 w-4" aria-hidden="true" />
+                                  ) : (
+                                    <VolumeX className="h-4 w-4" aria-hidden="true" />
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setFlipped(false);
+                                  }}
+                                  aria-label="Lật lại mặt trước"
+                                  tabIndex={flipped ? 0 : -1}
+                                  className="min-h-[40px] inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                                >
+                                  <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>Mặt trước</span>
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="py-3 text-center space-y-2.5">
+                              <div className="text-2xl sm:text-3xl font-bold text-[var(--brand-primary-ink)]">
+                                {currentEx.expectedAnswer}
+                              </div>
+                              {currentEx.item.exampleDe && (
+                                <div className="mx-auto max-w-lg rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 space-y-1">
+                                  <p className="text-sm font-semibold text-[var(--text-primary)]" lang="de">
+                                    {currentEx.item.exampleDe}
+                                  </p>
+                                  {currentEx.item.exampleVi && (
+                                    <p className="text-xs text-[var(--text-secondary)]">{currentEx.item.exampleVi}</p>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="text-center text-[11px] text-[var(--text-muted)]">
+                              Chọn mức độ nhớ bên dưới để chuyển sang thẻ tiếp theo (phím 1–4)
+                            </div>
+                          </div>
+                        </motion.div>
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+
+                  {/* FSRS Rating Dock — appears smoothly once card is flipped */}
+                  {flipped && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.16 }}
+                      className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2"
+                    >
+                      {RATINGS.map((r) => (
+                        <button
+                          key={r.key}
+                          type="button"
+                          onClick={() => handleFlashcardRate(r.key)}
+                          className={`min-h-[58px] rounded-xl border-2 px-3 py-2 text-center transition-transform active:scale-[0.98] cursor-pointer ${r.toneClass}`}
+                        >
+                          <div className="text-sm font-bold">{r.label}</div>
+                          <div className="text-[11px] opacity-80">
+                            {fsrsPreview?.[r.key] ?? ''} · phím {r.shortcut}
+                          </div>
+                        </button>
+                      ))}
+                    </motion.div>
                   )}
-                </motion.div>
+                </div>
               ) : (
                 <div className="dq-card p-6 sm:p-8 space-y-5" data-testid="exercise-mode-card">
                   <div className="space-y-1">

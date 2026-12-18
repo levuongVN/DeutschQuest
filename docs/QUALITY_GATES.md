@@ -71,9 +71,19 @@ Tài liệu chung cho QUALITY_GATES và ACCEPTANCE_CRITERIA.
 | `P07B-04` Kiểm chứng Backend + Vitest + Playwright | **PASS** | Backend `24/24 PASS`, Frontend Vitest `28/28 PASS`, Playwright Phase 7B `2/2 PASS` + 2 ảnh thật tại [SCREENSHOT_INDEX.md](../reports/ui-phase7b/SCREENSHOT_INDEX.md). |
 | `P07B-05` Live Gemini Smoke (`A07`) | **BLOCKED** | Chưa nạp `GEMINI_API_KEY` thật; chi phí `0 VND`. |
 
+## Gate 8 · Analytics, Recommendations, Custom Session, Live Map & Gamification (Phase 8 · 19/12/2026) — DONE & VERIFIED
+
+| Tiêu chí Phase 8 (`P08-01`..`P08-05`) | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| `P08-01` `MasteryEngine` & `WeaknessDetection` tách kỹ năng & độ tin cậy | **PASS** | [LearningAnalyticsModels.cs](../backend/DeutschQuest.Domain/Analytics/LearningAnalyticsModels.cs) ↔ [learningAnalytics.ts](../frontend/src/lib/learningAnalytics.ts): `< 3` mẫu trả `InsufficientEvidence` (không suy diễn thành thạo/yếu), tách `Apfel` `Article` khỏi `Meaning`, không dùng AI đơn lẻ nâng mastery. |
+| `P08-02` `RecommendationEngine` (35/30/20/15 cấu hình được, 0 AI) & Daily Plan | **PASS** | Chuẩn hóa trọng số động, hỗ trợ Cold Start theo Kapitel đang học, giải thích lý do rõ ràng, nút chuyển preset trên [DashboardPage.tsx](../frontend/src/features/dashboard/DashboardPage.tsx). |
+| `P08-03` Dashboard & Learning Map nối dữ liệu Dexie thật | **PASS** | [DashboardPage.tsx](../frontend/src/features/dashboard/DashboardPage.tsx), [LearningMapPage.tsx](../frontend/src/features/map/LearningMapPage.tsx): hiển thị `Tiến độ thật` từ Dexie, chọn chặng tự do (0 khóa ép buộc), gắn nhãn trung thực B2+. |
+| `P08-04` Gamification Ledger (XP/Streak/Freeze/Münzen/Fritz Shop) | **PASS** | [RewardsPage.tsx](../frontend/src/features/rewards/RewardsPage.tsx) & `/api/v1/gamification/*`: XP idempotent, Streak Freeze bảo vệ chuỗi khi lỡ 1 ngày, mua đồ nguyên tử chặn số dư âm (`P8-E2E-02`), 0 tiền thật. |
+| `P08-05` Custom Study Session (Pause/Resume bền vững qua reload) & kiểm chứng | **PASS** | Backend `27/27 PASS`, Vitest `30/30 PASS`, Playwright Phase 8 `3/3 PASS` (`P8-E2E-01` giữ trạng thái `Đang tạm dừng` qua reload) + 3 ảnh thật tại [SCREENSHOT_INDEX.md](../reports/ui-phase8/SCREENSHOT_INDEX.md). |
+
 ## Tổng hợp 4 Readiness Gates toàn dự án
 1. **Tool / Pipeline-ready (Gate 1):** **PASS** (Alpha Package-ready; full corpus expansion tách riêng).
 2. **UI-approved (Gate 2 · `P02-04`):** **PASS — OWNER-APPROVED (18/12/2026)**.
-3. **Full-stack Emulator-ready & Offline Core (Gates 3–7B Software-ready):** **DONE & VERIFIED (Auth/Sync + Offline Dictionary + FSRS-5 + Grammar/Notebook/Content + Translation/Mistake Book + AI Assistant/Sentence Analyzer)**.
+3. **Full-stack Emulator-ready & Offline Core (Gates 3–8 Software-ready):** **DONE & VERIFIED (Auth/Sync + Dictionary + FSRS-5 + Grammar/Notebook/Content + Translation/Mistake Book + AI Assistant/Analyzer + Analytics/Recommendations/Map/Gamification)**.
 4. **Content-ready (Phase 8.5):** **BLOCKED** (`0/300` A1 reviewed; 10 mục alpha vẫn là `Draft`).
 5. **Live Integration / Production-ready (Firebase Hosted + Gemini Live + Phase 9):** **BLOCKED** (chưa có Firebase Hosted project/UID thật, chưa xác minh quota Gemini free và chưa có phê duyệt deploy; chi phí thực tế `0 VND`; chủ dự án ưu tiên chạy local / Tailscale).

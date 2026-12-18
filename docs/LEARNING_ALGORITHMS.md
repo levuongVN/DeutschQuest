@@ -13,5 +13,11 @@ Tài liệu chung cho LEARNING_ALGORITHMS, RECOMMENDATION_ENGINE và EXERCISE_GE
   - Không bao giờ bịa hình thái thiếu (`article`, `plural`, `auxiliary`, `partizipII`); chế độ không có mục hợp lệ bị vô hiệu hóa trung thực trên UI.
   - MCQ loại bỏ `synonyms` và `acceptedVariants` khỏi tập distractor; bỏ qua câu MCQ nếu không đủ 3 distractor hợp lệ; dùng PRNG xác định theo `seed`.
 
-## Phase 8 · Kế hoạch (chưa triển khai)
-Phase 8 chuẩn hóa lỗi/nguy cơ quên/phù hợp trình độ/mục tiêu, trọng số đề xuất 35/30/20/15, cấu hình được. Khi cold start dùng Kapitel/mục tiêu và ôn đến hạn, thêm mới có giới hạn. Giải thích lý do và cho điều chỉnh. [Chi tiết năm learning engines](prompt-kit/12_LEARNING_ALGORITHMS_PROMPT.md).
+## Phase 8 · Đã triển khai & kiểm chứng đối xứng Backend (.NET 10) ↔ Frontend (TypeScript)
+- **MasteryEngine & WeaknessDetection ([LearningAnalyticsModels.cs](../backend/DeutschQuest.Domain/Analytics/LearningAnalyticsModels.cs) ↔ [learningAnalytics.ts](../frontend/src/lib/learningAnalytics.ts)):**
+  - Yêu cầu tối thiểu `3` sự kiện xác nhận (`InsufficientEvidence` khi `< 3`, không bao giờ đánh dấu thành thạo từ 1–2 lần đúng hoặc chỉ bằng AI; không bao giờ đánh dấu *Unknown* là *Weak*).
+  - Trọng số suy giảm theo độ mới (`exp(-days/30)`) và phạt trợ giúp (`hintsUsed`); tách điểm yếu riêng theo từng cặp `(wordId, skill)` (ví dụ `Apfel` yếu `Article` nhưng mạnh `Meaning`).
+- **RecommendationEngine & DailyLearningPlan (0 AI, cấu hình được):**
+  - Trọng số chuẩn hóa mặc định `35 / 30 / 20 / 15` (`Weakness`, `ForgettingRisk`, `LevelFit`, `UserGoal`), cho phép người học chuyển preset ngay trên Dashboard và giải thích rõ lý do tiếng Việt; hỗ trợ chế độ Cold Start an toàn theo Kapitel hiện tại.
+- **GamificationLedger (Idempotent, 0 tiền thật):**
+  - Chống cộng trùng XP/Münzen theo `eventId`, Streak theo lịch ngày tường minh + tự động tiêu thụ Streak Freeze khi lỡ 1 ngày, mua trang phục Cáo Fritz nguyên tử không bao giờ âm số dư.

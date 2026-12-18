@@ -1,0 +1,21 @@
+{
+  "generatedAtUtc": "2026-12-18T17:07:03.197Z",
+  "baseUrl": "http://127.0.0.1:4173",
+  "results": [
+    {
+      "id": "P8-E2E-01 Dashboard Recommendation Plan & Custom Session Pause persists across reload",
+      "status": "PASS",
+      "detail": "customBox=\"Phiên học tự chọn (Custom Session) Đang tạm dừng · 10p Mục tiêu: 12 câu (không b\""
+    },
+    {
+      "id": "P8-E2E-02 Rewards Shop atomic purchase, equip outfit & reject negative balance",
+      "status": "PASS",
+      "detail": "balance=\"10 Münzen\", equipped=\"Đang mặc: Khăn choàng mùa đông Berlin\""
+    },
+    {
+      "id": "P8-E2E-03 Learning Map displays real Dexie progress & free navigation",
+      "status": "PASS",
+      "detail": "Verified live progress counter & free navigation"
+    }
+  ]
+}

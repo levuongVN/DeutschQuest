@@ -94,3 +94,12 @@ Hoàn thành phạm vi **Software-ready** (`P07B-01`..`P07B-04`; `P07B-05` Live 
 1. **Trợ lý học tập 10 Intents (`POST /api/v1/ai/assistant`):** Đủ 10 chế độ (`ExplainWord`..`VietnameseQa`), chỉ gửi ngữ cảnh tối thiểu (level/Kapitel/từ/lỗi, không gửi full DB), redact PII, lọc `grammarRefs`, mọi bản nháp sinh ra gắn `IsDraftOnly=true` và không tự publish.
 2. **Sentence Analyzer (`POST /api/v1/ai/analyze-sentence` + `/ai-studio`):** `SentenceSpanValidator` kiểm offset UTF-16 không chồng lấn (bảo toàn umlaut/ß) & allowlist `linkedGrammarId`; bộ phân tích offline hỗ trợ chuẩn câu mẫu `Gestern habe ich meinem Freund ein Buch geschenkt.` (6 spans có màu kèm chữ), lưu trực tiếp sang `/notebook` và chuyển thành bản nháp Flashcard.
 3. **Kiểm chứng:** Backend `24/24` xUnit PASS (`0W/0E`), Frontend ESLint `0E/0W` + `tsc --noEmit` + Vite PWA build + Vitest `28/28 PASS`, Playwright Phase 7B `2/2 PASS` + 2 ảnh thật tại [reports/ui-phase7b/SCREENSHOT_INDEX.md](../reports/ui-phase7b/SCREENSHOT_INDEX.md). **Gate 7B đạt `DONE & VERIFIED (Software-ready)`.**
+
+## Cập nhật Phase 8 · Analytics, Recommendations, Custom Session, Live Map & Gamification (19/12/2026)
+
+Hoàn thành toàn bộ `P08-01`..`P08-05` (`L01`..`L08`) đối xứng Backend `.NET 10` ↔ Frontend Dexie v6:
+1. **`MasteryEngine` & `WeaknessDetection`:** Yêu cầu tối thiểu 3 chứng cứ xác nhận (`InsufficientEvidence` khi `< 3`, không đánh dấu Unknown là Weak, tách lỗi `Apfel` `Article` khỏi `Meaning`, không tự tăng mastery bằng AI).
+2. **`RecommendationEngine` & `DailyLearningPlan` (0 AI):** Chuẩn hóa trọng số cấu hình được (`35/30/20/15`), hỗ trợ Cold Start theo Kapitel đang học, giải thích lý do bằng tiếng Việt ngay trên `DashboardPage`.
+3. **Custom Study Session & Live Learning Map:** Phiên học tự chọn lưu trạng thái tạm dừng/tiếp tục bền vững qua reload (`customSessionState` Dexie v6, tùy chọn không bắt buộc nghe); `LearningMapPage` nối tiến độ thật từ Dexie và giữ chọn tự do mọi chặng.
+4. **Gamification & Cửa hàng Cáo Fritz (`/rewards`):** XP idempotent chống cộng trùng, Streak lịch ngày tường minh + Streak Freeze tự bảo vệ chuỗi khi lỡ 1 ngày, cửa hàng Münzen ảo mua nguyên tử chặn số dư âm (0 tiền thật, 0 mạng sống ép buộc).
+5. **Kiểm chứng:** Backend `27/27` xUnit PASS (`0W/0E`), Frontend ESLint `0E/0W` + `tsc --noEmit` + Vite PWA build + Vitest `30/30 PASS`, Playwright Phase 8 `3/3 PASS` + 3 ảnh thật tại [reports/ui-phase8/SCREENSHOT_INDEX.md](../reports/ui-phase8/SCREENSHOT_INDEX.md). **Gate 8 đạt `DONE & VERIFIED`.**

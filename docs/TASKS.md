@@ -88,3 +88,13 @@
 | P07B-03 / A06 | Sentence Analyzer (`POST /api/v1/ai/analyze-sentence` + `/ai-studio`): `SentenceSpanValidator` chặn overlap/offset sai trên câu umlaut, câu mẫu chuẩn `Gestern habe ich meinem Freund ein Buch geschenkt.`, lưu sang `/notebook` & chuyển bản nháp Flashcard. [AiAssistantPage.tsx](../frontend/src/features/ai/AiAssistantPage.tsx) · [sentenceAnalyzer.ts](../frontend/src/lib/sentenceAnalyzer.ts) | **DONE & VERIFIED** |
 | P07B-04 / A05,A06 | Kiểm chứng Backend `24/24 PASS`, Frontend Vitest `28/28 PASS`, Playwright Phase 7B `2/2 PASS` + 2 ảnh thật tại [SCREENSHOT_INDEX.md](../reports/ui-phase7b/SCREENSHOT_INDEX.md). | **DONE & VERIFIED** |
 | P07B-05 / A07 | Live Gemini smoke cho Assistant & Sentence Analyzer. | **BLOCKED (chưa có `GEMINI_API_KEY`; 0 VND)** |
+
+## Phase 8 · Analytics, Recommendations, Custom Session, Live Map & Gamification (DONE & VERIFIED)
+
+| ID | Tiêu chí và bằng chứng | Trạng thái |
+|---|---|---|
+| P08-01 / L01,L02 | `MasteryEngine` & `WeaknessDetection` (C#↔TS): yêu cầu `>= 3` chứng cứ xác nhận, tách `Apfel` `Article` khỏi `Meaning`, Unknown không bị gắn Weak. [LearningAnalyticsModels.cs](../backend/DeutschQuest.Domain/Analytics/LearningAnalyticsModels.cs) · [learningAnalytics.ts](../frontend/src/lib/learningAnalytics.ts) | **DONE & VERIFIED** |
+| P08-02 / L03,L04 | `RecommendationEngine` chuẩn hóa trọng số `35/30/20/15` cấu hình được, Cold Start an toàn, 0 AI + `DailyLearningPlan` trên Dashboard. [DashboardPage.tsx](../frontend/src/features/dashboard/DashboardPage.tsx) | **DONE & VERIFIED** |
+| P08-03 / L06,L07 | `DashboardPage` & `LearningMapPage` nối tiến độ thật từ Dexie v6, chọn chặng tự do 0 khóa ép buộc (`P8-E2E-03`). [LearningMapPage.tsx](../frontend/src/features/map/LearningMapPage.tsx) | **DONE & VERIFIED** |
+| P08-04 / L08 | `GamificationLedger` + `/rewards` (XP idempotent, Streak Freeze, Münzen ảo, cửa hàng trang phục Cáo Fritz mua nguyên tử chặn số dư âm, `P8-E2E-02`). [RewardsPage.tsx](../frontend/src/features/rewards/RewardsPage.tsx) | **DONE & VERIFIED** |
+| P08-05 / L05 | Custom Study Session lưu Dexie v6 tạm dừng/tiếp tục bền vững qua reload (`P8-E2E-01`), tổng kiểm chứng Backend `27/27`, Vitest `30/30`, Playwright `3/3`. [SCREENSHOT_INDEX.md](../reports/ui-phase8/SCREENSHOT_INDEX.md) | **DONE & VERIFIED** |

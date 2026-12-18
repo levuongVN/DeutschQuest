@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight, CheckCircle2, Compass, Flag, MapPin, Sparkles } from 'lucide-react';
@@ -6,6 +6,9 @@ import { LEARNING_MAP_MILESTONES, type MapMilestone } from '@/data/prototypeFixt
 import { Badge, Button, ProgressBar } from '@/components/ui/Primitives';
 import { FritzMascot } from '@/assets/mascot/FritzMascot';
 import { cn } from '@/lib/cn';
+import { useAuthSyncStore } from '@/store/useAuthSyncStore';
+import { getOrCreateCurriculumState } from '@/lib/contentService';
+import { getUserOfflineDb } from '@/lib/offlineDb';
 
 const STATUS_META: Record<
   MapMilestone['status'],
@@ -97,11 +100,32 @@ const CityLandmark: React.FC<{ id: string }> = ({ id }) => {
 };
 
 export const LearningMapPage: React.FC = () => {
+  const { profile } = useAuthSyncStore();
+  const effectiveUid = profile?.uid ?? 'guest-local';
   const [selectedId, setSelectedId] = useState<string>('frankfurt');
+  const [realLearnedCount, setRealLearnedCount] = useState<number>(0);
+  const [realSessionsCount, setRealSessionsCount] = useState<number>(0);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const [curr, sessions] = await Promise.all([
+        getOrCreateCurriculumState(effectiveUid),
+        getUserOfflineDb(effectiveUid).studySessions.toArray(),
+      ]);
+      if (!active) return;
+      setRealLearnedCount(curr.learnedKapitelIds.length);
+      setRealSessionsCount(sessions.length);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [effectiveUid]);
+
   const selected =
     LEARNING_MAP_MILESTONES.find((m) => m.id === selectedId) ?? LEARNING_MAP_MILESTONES[0]!;
 
-  const completedChapters = LEARNING_MAP_MILESTONES.reduce((s, m) => s + m.chaptersDone, 0);
+  const completedChapters = realLearnedCount;
   const totalChapters = LEARNING_MAP_MILESTONES.reduce((s, m) => s + m.chaptersTotal, 0);
 
   return (
@@ -119,7 +143,9 @@ export const LearningMapPage: React.FC = () => {
 
         <div className="dq-card px-4 py-3 flex items-center gap-3 shrink-0">
           <div className="text-right">
-            <div className="text-xs font-medium text-[var(--text-secondary)]">Tiến độ lộ trình</div>
+            <div className="text-xs font-medium text-[var(--text-secondary)]">
+              Tiến độ thật ({realSessionsCount} phiên)
+            </div>
             <div className="text-sm font-bold text-[var(--text-primary)]">
               {completedChapters}/{totalChapters} chương
             </div>

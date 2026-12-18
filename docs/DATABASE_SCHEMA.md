@@ -44,3 +44,6 @@ Mọi đường dẫn đều suy ra từ `AuthenticatedPrincipal.Uid` sau khi x�
     - `translationAttempts`: `attemptId, itemId, direction, occurredAtUtc` (lịch sử luyện dịch 2 chiều VI→DE & DE→VI).
     - `personalVariants`: `variantId, itemId, direction` (phương án dịch cá nhân hợp lệ của người học).
     - `mistakes`: `mistakeId, itemId, direction, level, resolved, updatedAtUtc` (Sổ lỗi sai 10 nhóm lỗi, liên kết ngữ pháp & tự động đánh dấu khắc phục khi làm lại đúng).
+  - Phase 8 (`DeutschQuest_User_{uid}` v6):
+    - `gamificationProfile`: `id ('main')` (XP, cấp độ, Münzen ảo, streak theo lịch ngày tường minh, Streak Freeze, trang phục cáo Fritz, danh sách `awardedEventIds` chống cộng trùng).
+    - `customSessionState`: `id ('active')` (trạng thái phiên học tự chọn: thời lượng, số câu, tùy chọn không bắt buộc nghe, tạm dừng/tiếp tục bền vững qua reload & offline).

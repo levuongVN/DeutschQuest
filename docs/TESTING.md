@@ -145,3 +145,13 @@ P00-02 tiếp nối: kiểm tra mục tiếng Đức, nghĩa, hình thái và ol
 | `cd frontend && CI=true npm test` | **PASS (28/28)** | 7 file test qua hết (gồm [AiAssistantAndAnalyzer.test.tsx](../frontend/src/__tests__/AiAssistantAndAnalyzer.test.tsx) 2/2). |
 | `BASE_URL=http://127.0.0.1:4173 node frontend/e2e/run-phase7b-e2e.mjs` | **PASS (2/2)** | `P7B-E2E-01` Trợ lý 10 intents + nhãn `Draft only`/`Advisory only`; `P7B-E2E-02` Sentence Analyzer hiển thị 6 spans, mở chi tiết Dativ, lưu sang `/notebook` bền vững & chuyển bản nháp Flashcard. 2 ảnh thật tại [reports/ui-phase7b/SCREENSHOT_INDEX.md](../reports/ui-phase7b/SCREENSHOT_INDEX.md). |
 | `P07B-05` Live Gemini Assistant & Analyzer Smoke (`A07`) | **BLOCKED** | Chưa có `GEMINI_API_KEY` thật; chi phí thực tế `0 VND`. |
+
+## Kiểm chứng Phase 8 · Analytics, Recommendations, Custom Session, Live Map & Gamification (19/12/2026)
+
+| Lệnh / Hạng mục | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| `dotnet build DeutschQuest.slnx --no-restore -m:1 -nr:false` | **PASS** | `0 Warning(s)`, `0 Error(s)` trên toàn bộ 7 projects. |
+| `dotnet test backend/DeutschQuest.Tests/DeutschQuest.Tests.csproj --no-build --filter "Category!=Emulator"` | **PASS (27/27)** | 27 passed, 0 failed, 0 skipped: thêm 3 test mới trong [AnalyticsAndGamificationTests.cs](../backend/DeutschQuest.Tests/AnalyticsAndGamificationTests.cs) (chặn thành thạo khi `< 3` mẫu, tách lỗi `Apfel` `Article` khỏi `Meaning`, trọng số 35/30/20/15 chuẩn hóa, XP idempotent không cộng trùng, Streak Freeze tự bảo vệ chuỗi khi lỡ 1 ngày, mua hàng Münzen nguyên tử chặn số dư âm, API `/analytics/overview` & `/gamification/*`). |
+| `cd frontend && npm run lint && npm run typecheck && npm run build` | **PASS** | ESLint `0E/0W`, `tsc --noEmit` `0E`, Vite PWA build thành công (`RewardsPage` lazy-loaded 2.17 kB gzip). |
+| `cd frontend && CI=true npm test` | **PASS (30/30)** | 8 file test qua hết (gồm [AnalyticsAndRewards.test.tsx](../frontend/src/__tests__/AnalyticsAndRewards.test.tsx) 2/2). |
+| `BASE_URL=http://127.0.0.1:4173 node frontend/e2e/run-phase8-e2e.mjs` | **PASS (3/3)** | `P8-E2E-01` Kế hoạch đề xuất 35/30/20/15 + Custom Session tạm dừng bền vững qua reload; `P8-E2E-02` Cửa hàng Münzen mua khăn choàng (40), mặc cho Fritz & chặn mua ba lô khi thiếu tiền (`10 Münzen < 60`); `P8-E2E-03` Bản đồ hành trình hiển thị `Tiến độ thật` & chọn chặng tự do. 3 ảnh thật tại [reports/ui-phase8/SCREENSHOT_INDEX.md](../reports/ui-phase8/SCREENSHOT_INDEX.md). |

@@ -452,6 +452,33 @@ export interface MistakeBookRecord {
   updatedAtUtc: string;
 }
 
+export interface GamificationProfileRecord {
+  id: 'main';
+  totalXp: number;
+  level: number;
+  muenzen: number;
+  streakDays: number;
+  streakFreezes: number;
+  lastActiveLocalDate: string | null;
+  equippedOutfitId: string;
+  ownedItemIds: string[];
+  awardedEventIds: string[];
+  unlockedAchievements: string[];
+  updatedAtUtc: string;
+}
+
+export interface CustomStudySessionRecord {
+  id: 'active';
+  durationMinutes: number;
+  targetItemCount: number;
+  focusSkill: LearningSkill | 'Mixed';
+  excludeListening: boolean;
+  completedCount: number;
+  paused: boolean;
+  startedAtUtc: string;
+  updatedAtUtc: string;
+}
+
 /**
  * Public-only IndexedDB database for static dictionary packs (NEVER contains personal user data).
  * Uses versioned staging keys (`packVersion`) so failed upgrades preserve the previous active version atomically.
@@ -516,6 +543,8 @@ export class UserOfflineDatabase extends Dexie {
   translationAttempts!: Table<TranslationAttemptRecord, string>;
   personalVariants!: Table<PersonalTranslationVariantRecord, string>;
   mistakes!: Table<MistakeBookRecord, string>;
+  gamificationProfile!: Table<GamificationProfileRecord, string>;
+  customSessionState!: Table<CustomStudySessionRecord, string>;
 
   constructor(uid: string) {
     if (!uid || uid.includes('/')) {
@@ -593,6 +622,30 @@ export class UserOfflineDatabase extends Dexie {
       translationAttempts: 'attemptId, itemId, direction, occurredAtUtc',
       personalVariants: 'variantId, itemId, direction',
       mistakes: 'mistakeId, itemId, direction, level, resolved, updatedAtUtc',
+    });
+    this.version(6).stores({
+      settings: 'entityId',
+      outbox: 'operationId, queuedAtUtc, entityType, entityId',
+      syncMeta: 'key',
+      deviceMeta: 'key',
+      conflicts: 'conflictId, operationId, entityId',
+      backupStaging: 'id',
+      customWords: 'wordId, linkedLexemeId, lemmaNfc, searchCasefold, savedToDeck, updatedAtUtc',
+      decks: 'deckId, name, updatedAtUtc',
+      vocabItems: 'wordId, deckId, lemmaNfc, pos, level, favorite, reviewProvenance, updatedAtUtc',
+      reviewCards: 'cardId, wordId, skill, dueAtUtc, state',
+      learningEvents: 'eventId, wordId, skill, occurredAtUtc, synced',
+      studySessions: 'sessionId, completedAtUtc, mode',
+      grammarLessons: 'lessonId, level, topicTag, caseTag, status, updatedAtUtc',
+      grammarPublishedSnapshots: 'snapshotKey, lessonId, publishedVersion, publishedAtUtc',
+      grammarProgress: 'lessonId, bookmarked, updatedAtUtc',
+      notebookEntries: 'noteId, dateIso, kapitelId, updatedAtUtc',
+      curriculumState: 'id',
+      translationAttempts: 'attemptId, itemId, direction, occurredAtUtc',
+      personalVariants: 'variantId, itemId, direction',
+      mistakes: 'mistakeId, itemId, direction, level, resolved, updatedAtUtc',
+      gamificationProfile: 'id',
+      customSessionState: 'id',
     });
   }
 }

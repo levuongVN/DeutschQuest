@@ -5,6 +5,7 @@ using DeutschQuest.Application.Abstractions;
 using DeutschQuest.Application.Contracts;
 using DeutschQuest.Application.Services;
 using DeutschQuest.Domain.AI;
+using DeutschQuest.Domain.Analytics;
 using DeutschQuest.Domain.Entities;
 using DeutschQuest.Infrastructure.AI;
 using DeutschQuest.Infrastructure.Auth;
@@ -95,6 +96,7 @@ builder.Services.AddSingleton<AiResultCache>();
 builder.Services.AddScoped<AiGradingService>();
 builder.Services.AddScoped<AiAssistantService>();
 builder.Services.AddScoped<MistakeBookService>();
+builder.Services.AddScoped<AnalyticsAndGamificationService>();
 
 var app = builder.Build();
 
@@ -367,6 +369,54 @@ api.MapPost("/ai/analyze-sentence", async (
 {
     var principal = ctx.GetVerifiedPrincipal();
     return Results.Ok(await svc.AnalyzeSentenceAsync(principal, request, ct));
+});
+
+// 9. Phase 8 — Learning Analytics, Weakness Detection, Recommendations & Gamification Ledger
+api.MapGet("/analytics/overview", async (
+    HttpContext ctx,
+    double? wWeakness,
+    double? wForgetting,
+    double? wLevelFit,
+    double? wGoal,
+    AnalyticsAndGamificationService svc,
+    CancellationToken ct) =>
+{
+    var principal = ctx.GetVerifiedPrincipal();
+    var weights = (wWeakness.HasValue || wForgetting.HasValue || wLevelFit.HasValue || wGoal.HasValue)
+        ? new RecommendationWeights(wWeakness ?? 0.35, wForgetting ?? 0.30, wLevelFit ?? 0.20, wGoal ?? 0.15)
+        : null;
+    return Results.Ok(await svc.GetOverviewAsync(principal.Uid, weights, ct));
+});
+
+api.MapGet("/gamification/profile", async (HttpContext ctx, AnalyticsAndGamificationService svc, CancellationToken ct) =>
+{
+    var principal = ctx.GetVerifiedPrincipal();
+    return Results.Ok(new
+    {
+        profile = await svc.GetGamificationProfileAsync(principal.Uid, ct),
+        shopCatalog = GamificationLedger.ShopCatalog
+    });
+});
+
+api.MapPost("/gamification/shop/buy", async (
+    HttpContext ctx,
+    BuyShopItemRequest request,
+    AnalyticsAndGamificationService svc,
+    CancellationToken ct) =>
+{
+    var principal = ctx.GetVerifiedPrincipal();
+    var (ok, error, profile) = await svc.BuyShopItemAsync(principal, request.ItemId, ct);
+    return ok ? Results.Ok(profile) : Results.BadRequest(new { error, profile });
+});
+
+api.MapPost("/gamification/outfit/equip", async (
+    HttpContext ctx,
+    EquipOutfitRequest request,
+    AnalyticsAndGamificationService svc,
+    CancellationToken ct) =>
+{
+    var principal = ctx.GetVerifiedPrincipal();
+    return Results.Ok(await svc.EquipOutfitAsync(principal, request.OutfitId, ct));
 });
 
 app.Run();

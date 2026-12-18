@@ -6,8 +6,12 @@ import {
   BookOpen,
   CheckCircle2,
   Circle,
+  Coins,
   Compass,
   Flame,
+  Pause,
+  Play,
+  Sliders,
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
@@ -15,8 +19,24 @@ import { FritzMascot } from '@/assets/mascot/FritzMascot';
 import { Badge, Button, ProgressBar } from '@/components/ui/Primitives';
 import { usePrototype } from '@/context/PrototypeContext';
 import { useAuthSyncStore } from '@/store/useAuthSyncStore';
-import { ensureStarterPersonalDeck, getUserOfflineDb, type LearningSkill } from '@/lib/offlineDb';
+import {
+  ensureStarterPersonalDeck,
+  getUserOfflineDb,
+  type CustomStudySessionRecord,
+  type LearningEventRecord,
+  type LearningSkill,
+} from '@/lib/offlineDb';
 import { buildFsrsCardId } from '@/lib/fsrsClient';
+import {
+  buildDailyLearningPlan,
+  DEFAULT_WEIGHTS,
+  detectWordSkillWeaknesses,
+  getOrCreateGamificationProfile,
+  loadCustomStudySession,
+  saveCustomStudySession,
+  type RecommendationWeights,
+} from '@/lib/learningAnalytics';
+import { getOrCreateCurriculumState } from '@/lib/contentService';
 
 interface SkillEvidenceRow {
   skill: LearningSkill;
@@ -47,6 +67,9 @@ export const DashboardPage: React.FC = () => {
     totalXp: number;
     sessionsCount: number;
     skills: SkillEvidenceRow[];
+    events: LearningEventRecord[];
+    activeKapitelId: string;
+    muenzen: number;
   }>({
     vocabCount: 8,
     dueCount: 8,
@@ -60,17 +83,28 @@ export const DashboardPage: React.FC = () => {
       pct: null,
       detail: 'Chưa đủ chứng cứ (0/3 lượt)',
     })),
+    events: [],
+    activeKapitelId: 'a1-1-kapitel-1',
+    muenzen: 50,
   });
+
+  const [weights, setWeights] = useState<RecommendationWeights>(DEFAULT_WEIGHTS);
+  const [customSession, setCustomSession] = useState<CustomStudySessionRecord | null>(null);
+  const [customMinutes, setCustomMinutes] = useState(10);
+  const [customExcludeListening, setCustomExcludeListening] = useState(true);
 
   useEffect(() => {
     let active = true;
     void (async () => {
       const { vocabItems } = await ensureStarterPersonalDeck(effectiveUid);
       const db = getUserOfflineDb(effectiveUid);
-      const [cards, events, sessions] = await Promise.all([
+      const [cards, events, sessions, currState, gamProfile, savedCustom] = await Promise.all([
         db.reviewCards.toArray(),
         db.learningEvents.toArray(),
         db.studySessions.toArray(),
+        getOrCreateCurriculumState(effectiveUid),
+        getOrCreateGamificationProfile(effectiveUid),
+        loadCustomStudySession(effectiveUid),
       ]);
       if (!active) return;
 
@@ -117,7 +151,11 @@ export const DashboardPage: React.FC = () => {
         totalXp,
         sessionsCount: sessions.length,
         skills,
+        events,
+        activeKapitelId: currState.activeKapitelId,
+        muenzen: gamProfile.muenzen,
       });
+      setCustomSession(savedCustom);
     })();
     return () => {
       active = false;
@@ -317,19 +355,148 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           <div className="rounded-xl border border-[var(--brand-fox)]/30 bg-[var(--brand-fox-soft)] p-4 space-y-2">
-            <div className="text-xs font-bold uppercase tracking-wide text-[var(--brand-fox-ink)]">
-              Gợi ý ôn tập trọng tâm
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-bold uppercase tracking-wide text-[var(--brand-fox-ink)]">
+                Kế hoạch đề xuất hôm nay (0 AI · 35/30/20/15)
+              </div>
+              <Link to="/rewards" className="inline-flex items-center gap-1 text-xs font-bold text-[var(--brand-reward)] underline">
+                <Coins className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{realStats.muenzen} Münzen</span>
+              </Link>
             </div>
-            <p className="text-sm text-[var(--text-primary)] leading-relaxed">
-              Ôn lại giống danh từ <strong>die Ausbildung</strong> và quy tắc biến âm ngôi <strong>du</strong> của động từ <em>sprechen</em>.
-            </p>
-            <Link
-              to="/grammar"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--brand-fox-ink)] underline pt-0.5"
-            >
-              <span>Mở bài Ngữ pháp Präsens</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
+            {(() => {
+              const plan = buildDailyLearningPlan({
+                events: realStats.events,
+                dueCardsCount: realStats.dueCount,
+                activeKapitelId: realStats.activeKapitelId,
+                weights,
+              });
+              const weaknesses = detectWordSkillWeaknesses(realStats.events);
+              return (
+                <div className="space-y-2.5" data-testid="daily-recommendation-plan">
+                  {weaknesses.length > 0 && (
+                    <div className="text-xs font-semibold text-[var(--brand-fox-ink)]">
+                      Điểm yếu xác nhận: {weaknesses[0]!.wordId} ({weaknesses[0]!.skill}: {weaknesses[0]!.accuracyRate}%)
+                    </div>
+                  )}
+                  {plan.items.slice(0, 2).map((rec) => (
+                    <div key={rec.id} className="rounded-lg bg-[var(--bg-surface)]/85 p-2.5 text-xs space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <strong className="text-[var(--text-primary)]">{rec.titleVi}</strong>
+                        <Link to={rec.route} className="font-bold text-[var(--brand-primary-ink)] underline shrink-0">
+                          Học ({rec.estimatedMinutes}p) →
+                        </Link>
+                      </div>
+                      <p className="text-[var(--text-secondary)]">{rec.reasonVi}</p>
+                    </div>
+                  ))}
+                  <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-[var(--text-secondary)]">
+                    <Sliders className="h-3.5 w-3.5" aria-hidden="true" />
+                    <button
+                      type="button"
+                      onClick={() => setWeights({ weakness: 60, forgettingRisk: 20, levelFit: 10, userGoal: 10 })}
+                      data-testid="weight-preset-weakness"
+                      className="underline font-semibold cursor-pointer"
+                    >
+                      Ưu tiên điểm yếu
+                    </button>
+                    <span>·</span>
+                    <button
+                      type="button"
+                      onClick={() => setWeights(DEFAULT_WEIGHTS)}
+                      className="underline font-semibold cursor-pointer"
+                    >
+                      Mặc định 35/30/20/15
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+
+          {/* Custom Study Session (Pause/Resume persisted offline across reload) */}
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 space-y-2.5" data-testid="custom-study-session-box">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <strong className="text-[var(--text-primary)]">Phiên học tự chọn (Custom Session)</strong>
+              {customSession && (
+                <Badge tone={customSession.paused ? 'fox' : 'mint'}>
+                  {customSession.paused ? 'Đang tạm dừng' : 'Đang diễn ra'} · {customSession.durationMinutes}p
+                </Badge>
+              )}
+            </div>
+            {customSession ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-[var(--text-secondary)]">
+                  Mục tiêu: {customSession.targetItemCount} câu {customSession.excludeListening ? '(không bắt buộc nghe)' : ''}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    data-testid="custom-session-toggle-pause"
+                    onClick={() => {
+                      const next = { ...customSession, paused: !customSession.paused, updatedAtUtc: new Date().toISOString() };
+                      setCustomSession(next);
+                      void saveCustomStudySession(effectiveUid, next);
+                    }}
+                  >
+                    {customSession.paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
+                    <span>{customSession.paused ? 'Tiếp tục' : 'Tạm dừng'}</span>
+                  </Button>
+                  <Button size="sm" asChild>
+                    <Link to="/flashcards">Vào luyện</Link>
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <select
+                    aria-label="Thời lượng phiên tự chọn"
+                    value={customMinutes}
+                    onChange={(e) => setCustomMinutes(Number(e.target.value))}
+                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 text-xs"
+                  >
+                    <option value={5}>5 phút</option>
+                    <option value={10}>10 phút</option>
+                    <option value={15}>15 phút</option>
+                  </select>
+                  <label className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
+                    <input
+                      type="checkbox"
+                      checked={customExcludeListening}
+                      onChange={(e) => setCustomExcludeListening(e.target.checked)}
+                    />
+                    <span>Không bắt buộc nghe</span>
+                  </label>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  data-testid="custom-session-start-btn"
+                  onClick={() => {
+                    const nowIso = new Date().toISOString();
+                    const created: CustomStudySessionRecord = {
+                      id: 'active',
+                      durationMinutes: customMinutes,
+                      targetItemCount: Math.max(5, Math.round(customMinutes * 1.2)),
+                      focusSkill: 'Mixed',
+                      excludeListening: customExcludeListening,
+                      completedCount: 0,
+                      paused: false,
+                      startedAtUtc: nowIso,
+                      updatedAtUtc: nowIso,
+                    };
+                    setCustomSession(created);
+                    void saveCustomStudySession(effectiveUid, created);
+                  }}
+                >
+                  Tạo phiên
+                </Button>
+              </div>
+            )}
           </div>
         </section>
       </div>

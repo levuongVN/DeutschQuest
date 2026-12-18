@@ -16,6 +16,7 @@
     "test:e2e:phase6": "node e2e/run-phase6-e2e.mjs",
     "test:e2e:phase7a": "node e2e/run-phase7a-e2e.mjs",
     "test:e2e:phase7b": "node e2e/run-phase7b-e2e.mjs",
+    "test:e2e:phase8": "node e2e/run-phase8-e2e.mjs",
     "sync-packs": "mkdir -p public/packs/v0.1.0-alpha && cp -R ../content/packages/v0.1.0-alpha/* public/packs/v0.1.0-alpha/",
     "preview": "vite preview --port 4173"
   },

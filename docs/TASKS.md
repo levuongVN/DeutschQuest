@@ -25,7 +25,7 @@
 |---|---|---|
 | P02-01 / U02 | Semantic tokens Light/Dark WCAG AA, `Be Vietnam Pro` self-hosted, mascot cáo Fritz 5 biểu cảm nguyên bản, AppShell responsive (desktop sidebar / tablet drawer / mobile bottom nav / Focus Mode / `Ctrl+K`). [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | DONE · PASS |
 | P02-02 / U01 | 7 màn hình tương tác thật (`/`, `/map`, `/flashcards`, `/dictionary`, `/translation`, `/grammar`, `/result`), trạng thái Loading/Empty/Error/Offline, phân biệt rõ Prototype Fixtures vs Reviewed. [App.tsx](../frontend/src/App.tsx) | DONE · PASS |
-| P02-03 / U01,U02 | ESLint `0E/0W`, `tsc --noEmit`, Vite build, `6/6` Vitest RTL, `30/30` Playwright (28 ảnh chụp thật, 0 overflow `360–1440px`, kiểm tra trực quan + sửa 3 điểm + chụp lại). [SCREENSHOT_INDEX.md](../reports/ui-prototype/SCREENSHOT_INDEX.md) | DONE · PASS |
+| P02-03 / U01,U02 | Phase 2.1 Final Polish: ESLint `0E/0W`, `tsc --noEmit`, Vite code-split `0W`, `6/6` Vitest RTL (WCAG AA contrast + full ledgers), `34/34` Playwright (28 ảnh mới + 3 ảnh trước/sau, 0 overflow `360–1440px`, 0 `a>button`, mobile clearance, full Flashcards/Translation E2E, Dictionary & Grammar Drawer giữ draft, focus restoration). [SCREENSHOT_INDEX.md](../reports/ui-prototype/SCREENSHOT_INDEX.md) | DONE · PASS |
 | P02-04 / U01 | Chủ dự án review 28 ảnh & prototype tương tác, ký duyệt hướng giao diện tổng thể trước khi sang UI Phase 3+ | **WAITING FOR OWNER UI APPROVAL** |
 
 [Chi tiết Phase 2](prompt-kit/phases/PHASE_02.md).

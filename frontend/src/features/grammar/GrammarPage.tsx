@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { AlertTriangle, Bookmark, BookmarkCheck, CheckCircle2, XCircle } from 'lucide-react';
 import { PROTOTYPE_GRAMMAR_LESSONS } from '@/data/prototypeFixtures';
 import { Badge, Button } from '@/components/ui/Primitives';
@@ -20,10 +21,7 @@ export const GrammarPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <div className="flex flex-wrap items-center gap-2 mb-1">
-            <Badge tone="mint">Thư viện Ngữ pháp A1–B2</Badge>
-            <Badge tone="neutral">Prototype · 3 chủ điểm mẫu</Badge>
-          </div>
+          <Badge tone="mint" className="mb-1.5">Thư viện Ngữ pháp A1–B2</Badge>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             Chi tiết Ngữ pháp
           </h1>
@@ -65,13 +63,18 @@ export const GrammarPage: React.FC = () => {
       </div>
 
       {/* Lesson Detail Card */}
-      <article className="dq-card p-5 sm:p-7 space-y-6">
-        <div className="space-y-2">
+      <motion.article
+        key={lesson.id}
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.16 }}
+        className="dq-card p-5 sm:p-7 space-y-6"
+      >
+        <div className="space-y-1.5">
           <h2 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">{lesson.title}</h2>
           <p className="text-sm text-[var(--text-secondary)]">{lesson.subtitleVi}</p>
         </div>
 
-        {/* Formula Callout */}
         <div className="rounded-xl border-l-4 border-[var(--brand-primary)] bg-[var(--brand-primary-soft)]/55 p-4 space-y-1">
           <div className="text-xs font-bold uppercase tracking-wide text-[var(--brand-primary-ink)]">
             Công thức cốt lõi
@@ -80,9 +83,8 @@ export const GrammarPage: React.FC = () => {
           <p className="text-sm text-[var(--text-secondary)] pt-1">{lesson.summaryVi}</p>
         </div>
 
-        {/* Responsive Table */}
         <div className="space-y-2">
-          <h3 className="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)]">
+          <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
             Bảng tổng hợp quy tắc
           </h3>
           <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
@@ -90,9 +92,7 @@ export const GrammarPage: React.FC = () => {
               <thead className="bg-[var(--bg-subtle)] text-[var(--text-primary)]">
                 <tr>
                   {lesson.tableHeaders.map((h) => (
-                    <th key={h} className="px-3.5 py-2.5 font-bold whitespace-nowrap">
-                      {h}
-                    </th>
+                    <th key={h} className="px-3.5 py-2.5 font-bold whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -115,9 +115,8 @@ export const GrammarPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Bilingual Examples */}
         <div className="space-y-2.5">
-          <h3 className="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)]">
+          <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
             Ví dụ song ngữ DE – VI
           </h3>
           <div className="space-y-2.5">
@@ -131,7 +130,6 @@ export const GrammarPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Common Mistake Callout */}
         <div className="rounded-xl border border-[var(--brand-fox)]/35 bg-[var(--brand-fox-soft)] p-4 flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 text-[var(--brand-fox)] mt-0.5 shrink-0" aria-hidden="true" />
           <div className="space-y-1 text-sm">
@@ -140,10 +138,9 @@ export const GrammarPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Interactive Mini Exercises */}
         <div className="space-y-3 border-t border-[var(--border-subtle)] pt-5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-base font-bold text-[var(--text-primary)]">Bài tập kiểm tra nhanh (Prototype)</h3>
+            <h3 className="text-base font-bold text-[var(--text-primary)]">Bài tập kiểm tra nhanh</h3>
             <Link to="/translation" className="text-xs font-bold text-[var(--brand-secondary-ink)] underline">
               Áp dụng vào Luyện dịch →
             </Link>
@@ -198,7 +195,7 @@ export const GrammarPage: React.FC = () => {
             })}
           </div>
         </div>
-      </article>
+      </motion.article>
     </div>
   );
 };

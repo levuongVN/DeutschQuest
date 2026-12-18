@@ -3,45 +3,9 @@ import { AlertTriangle, Inbox, RefreshCw, WifiOff } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import type { ArticleType } from '@/data/prototypeFixtures';
 import { FritzMascot } from '@/assets/mascot/FritzMascot';
+import { Button } from '@/components/ui/button';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
-
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: ButtonVariant;
-  size?: 'sm' | 'md' | 'lg';
-}
-
-export const Button: React.FC<ButtonProps> = ({
-  variant = 'primary',
-  size = 'md',
-  className,
-  type = 'button',
-  ...props
-}) => {
-  const base =
-    'inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-transform active:translate-y-[1px] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none';
-
-  const sizes: Record<'sm' | 'md' | 'lg', string> = {
-    sm: 'min-h-[40px] px-3.5 text-sm',
-    md: 'min-h-[44px] px-4.5 text-[15px]',
-    lg: 'min-h-[48px] px-6 text-base',
-  };
-
-  const variants: Record<ButtonVariant, string> = {
-    primary:
-      'bg-[var(--brand-primary)] text-[var(--brand-on-primary)] hover:bg-[var(--brand-primary-hover)] shadow-sm',
-    secondary:
-      'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]',
-    ghost:
-      'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]',
-    destructive:
-      'bg-[var(--brand-error)] text-white hover:opacity-90',
-  };
-
-  return (
-    <button type={type} className={cn(base, sizes[size], variants[variant], className)} {...props} />
-  );
-};
+export { Button };
 
 const ARTICLE_META: Record<Exclude<ArticleType, null>, { label: string; bg: string; ink: string; border: string }> = {
   der: {
@@ -127,7 +91,7 @@ export const ProgressBar: React.FC<{ value: number; max?: number; label?: string
   label,
   className,
 }) => {
-  const pct = Math.max(0, Math.min(100, Math.round((value / max) * 100)));
+  const pct = max > 0 ? Math.max(0, Math.min(100, Math.round((value / max) * 100))) : 0;
   return (
     <div
       className={cn('w-full h-2.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden', className)}
@@ -166,7 +130,7 @@ export const PrototypeStateOverlay: React.FC<{
         </div>
         <div className="flex justify-end">
           <Button variant="secondary" size="sm" onClick={onReset}>
-            Quay lại dữ liệu Prototype
+            Quay lại màn hình học
           </Button>
         </div>
       </div>
@@ -179,13 +143,13 @@ export const PrototypeStateOverlay: React.FC<{
         <FritzMascot pose="sleeping" size={96} />
         <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--text-secondary)]">
           <Inbox className="h-4 w-4" aria-hidden="true" />
-          <span>Trạng thái trống (Empty State)</span>
+          <span>Trạng thái trống</span>
         </div>
         <h2 className="text-xl font-bold text-[var(--text-primary)]">Chưa có thẻ hoặc bài tập nào trong mục này</h2>
         <p className="max-w-md text-sm text-[var(--text-secondary)]">
-          Khi triển khai Phase 4–5, bạn có thể thêm từ từ gói Từ điển hoặc tạo bộ thẻ riêng theo Kapitel đang học.
+          Bạn có thể thêm từ mới từ Từ điển DE–VI hoặc chọn một chủ đề A1 trên Bản đồ hành trình để bắt đầu ngay.
         </p>
-        <Button onClick={onReset}>Hiển thị lại dữ liệu Prototype</Button>
+        <Button onClick={onReset}>Hiển thị lại bài học mẫu</Button>
       </div>
     );
   }
@@ -195,11 +159,11 @@ export const PrototypeStateOverlay: React.FC<{
       <FritzMascot pose="encouragement" size={96} />
       <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--brand-error)]">
         <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-        <span>Trạng thái lỗi (Error State · Mô phỏng)</span>
+        <span>Không thể đồng bộ dữ liệu</span>
       </div>
-      <h2 className="text-xl font-bold text-[var(--text-primary)]">Không thể đồng bộ dữ liệu ngay lúc này</h2>
+      <h2 className="text-xl font-bold text-[var(--text-primary)]">Kết nối tạm gián đoạn</h2>
       <p className="max-w-md text-sm text-[var(--text-secondary)]">
-        Tiến độ cục bộ vẫn được giữ an toàn trong trình duyệt. Vui lòng thử lại hoặc tiếp tục học ở chế độ ngoại tuyến.
+        Tiến độ cục bộ vẫn được lưu an toàn trong trình duyệt. Bạn có thể thử lại hoặc tiếp tục học ngoại tuyến.
       </p>
       <Button onClick={onReset}>
         <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -217,7 +181,7 @@ export const OfflineBanner: React.FC<{ onDismiss: () => void }> = ({ onDismiss }
     <div className="flex items-center gap-2 font-medium">
       <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span>
-        Chế độ ngoại tuyến (Offline Prototype): bạn vẫn có thể ôn thẻ và tra từ điển cục bộ; tính năng AI và đồng bộ đám mây tạm dừng.
+        Chế độ ngoại tuyến: bạn vẫn ôn thẻ và tra từ điển cục bộ bình thường; đồng bộ đám mây tạm dừng.
       </span>
     </div>
     <button
@@ -225,7 +189,7 @@ export const OfflineBanner: React.FC<{ onDismiss: () => void }> = ({ onDismiss }
       onClick={onDismiss}
       className="underline font-semibold cursor-pointer px-2 py-1 rounded"
     >
-      Tắt mô phỏng
+      Đóng
     </button>
   </div>
 );

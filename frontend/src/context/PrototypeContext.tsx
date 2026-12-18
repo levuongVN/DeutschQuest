@@ -4,13 +4,25 @@ import { INITIAL_DAILY_QUESTS, type DailyQuestItem } from '@/data/prototypeFixtu
 export type ThemeMode = 'light' | 'dark';
 export type ViewStateMode = 'normal' | 'loading' | 'empty' | 'error' | 'offline';
 
+export interface SessionMistake {
+  id: string;
+  prompt: string;
+  userAnswer: string;
+  expected: string;
+  status: 'incorrect' | 'needs_review';
+  noteVi: string;
+}
+
 export interface SessionSummary {
   sourceLabel: string;
+  retryRoute: '/flashcards' | '/translation' | '/grammar';
   totalItems: number;
   correctCount: number;
+  needsReviewCount: number;
+  incorrectCount: number;
   xpEarned: number;
   durationMinutes: number;
-  mistakes: { prompt: string; userAnswer: string; expected: string; noteVi: string }[];
+  mistakes: SessionMistake[];
 }
 
 interface PrototypeContextValue {
@@ -36,16 +48,21 @@ interface PrototypeContextValue {
 }
 
 const DEFAULT_SESSION: SessionSummary = {
-  sourceLabel: 'Phiên mẫu A1 · Tự giới thiệu (Prototype)',
+  sourceLabel: 'Phiên mẫu A1 · Tự giới thiệu',
+  retryRoute: '/translation',
   totalItems: 5,
   correctCount: 4,
+  needsReviewCount: 0,
+  incorrectCount: 1,
   xpEarned: 45,
   durationMinutes: 6,
   mistakes: [
     {
+      id: 'default_m1',
       prompt: 'Bạn có nói tiếng Đức không?',
       userAnswer: 'Sprechst du Deutsch?',
       expected: 'Sprichst du Deutsch?',
+      status: 'incorrect',
       noteVi: 'Động từ "sprechen" biến âm e → i ở ngôi du (sprichst) và er/sie/es (spricht).',
     },
   ],
@@ -60,9 +77,10 @@ export const PrototypeProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (params.get('theme') === 'dark') return 'dark';
     if (params.get('theme') === 'light') return 'light';
     try {
-      const stored = typeof window.localStorage?.getItem === 'function'
-        ? window.localStorage.getItem('dq-proto-theme')
-        : null;
+      const stored =
+        typeof window.localStorage?.getItem === 'function'
+          ? window.localStorage.getItem('dq-proto-theme')
+          : null;
       return stored === 'dark' ? 'dark' : 'light';
     } catch {
       return 'light';
@@ -99,13 +117,11 @@ export const PrototypeProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCommandOpen((prev) => !prev);
-      } else if (e.key === 'Escape' && commandOpen) {
-        setCommandOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [commandOpen]);
+  }, []);
 
   const setTheme = (mode: ThemeMode) => setThemeState(mode);
   const toggleTheme = () => {
@@ -120,7 +136,7 @@ export const PrototypeProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setSavedWordIds((prev) => {
       const exists = prev.includes(id);
       const next = exists ? prev.filter((x) => x !== id) : [...prev, id];
-      setLiveAnnouncement(exists ? 'Đã bỏ lưu từ khỏi bộ thẻ mẫu' : 'Đã lưu từ vào bộ thẻ mẫu');
+      setLiveAnnouncement(exists ? 'Đã bỏ lưu từ khỏi bộ thẻ' : 'Đã lưu từ vào bộ thẻ cá nhân');
       return next;
     });
   };

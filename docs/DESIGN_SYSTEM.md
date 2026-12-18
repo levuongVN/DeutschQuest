@@ -12,10 +12,10 @@ Nguồn chuẩn: [frontend/src/styles/tokens.css](../frontend/src/styles/tokens.
 | `--bg-surface` | `#FFFFFF` | `#142030` | Card nổi 1px border, shadow mềm |
 | `--text-primary` | `#1B2A3B` | `#EAF1F8` | Tương phản `> 13:1` |
 | `--text-secondary` | `#485E74` | `#A2B6CA` | Tương phản `> 6.5:1` |
-| `--brand-primary` / `--brand-on-primary` | `#0B8768` / `#FFFFFF` | `#26CF9F` / `#06241C` | Đạt `>= 4.5:1` (không đặt chữ trắng lên mint sáng) |
-| `--brand-fox` | `#D95D1E` | `#FF9452` | Điểm nhấn cáo Fritz |
-| `--brand-reward` | `#946200` trên `#FEF6DC` | `#FFD43B` trên `#352B11` | Nhãn XP/thưởng rõ nét |
-| `--brand-error` | `#C42535` | `#FF7A85` | Lỗi rõ ràng, luôn kèm biểu tượng + chữ |
+| `--brand-primary` / `--brand-on-primary` | `#09795D` / `#FFFFFF` | `#29D4A4` / `#05221A` | Đã kiểm toán học `5.35:1` (Light) và `10.7:1` (Dark), vượt chuẩn WCAG AA `>= 4.5:1` |
+| `--brand-fox` / `--brand-fox-ink` | `#C95216` / `#8C3408` | `#FF9554` / `#FFBA8E` | Điểm nhấn cáo Fritz (`6.7:1` Light) |
+| `--brand-reward` | `#7D5000` trên `#FEF6DC` | `#FFD646` trên `#332910` | Nhãn XP/thưởng (`6.4:1` Light) |
+| `--brand-error` | `#BA1F2F` | `#FF808A` | Lỗi rõ ràng, luôn kèm biểu tượng + chữ |
 
 **Nhãn mạo từ (ArticlePill — không bao giờ chỉ dựa vào màu):**
 - `der · đực` (xanh dương) · `die · cái` (đỏ hồng) · `das · trung` (xanh ngọc) · `Pl. · số nhiều` (tím).
@@ -28,16 +28,18 @@ Nguồn chuẩn: [frontend/src/styles/tokens.css](../frontend/src/styles/tokens.
 - Nguồn: [frontend/src/assets/mascot/FritzMascot.tsx](../frontend/src/assets/mascot/FritzMascot.tsx) (SVG nguyên bản do dự án thiết kế, không sao chép tài sản bản quyền).
 - 5 trạng thái đồng nhất hình khối và khăn choàng mint: `idle`, `happy`, `encouragement`, `celebration`, `sleeping`.
 
-## 4. Bản đồ 7 Route tương tác (Prototype)
+## 4. Kiến trúc shadcn/ui & Bản đồ 7 Route tương tác (Phase 2.1 Final Polish)
+- **Chuẩn hóa shadcn/ui:** cấu hình [frontend/components.json](../frontend/components.json), dùng `class-variance-authority` + `@radix-ui/react-slot` ([button.tsx](../frontend/src/components/ui/button.tsx) với `asChild`, loại bỏ 100% `<Link><Button>` lồng nhau) và `@radix-ui/react-dialog` ([sheet.tsx](../frontend/src/components/ui/sheet.tsx) cho focus trap, `Escape` và focus restoration chuẩn WAI-ARIA trên mọi dialog/drawer).
+
 | Route | Màn hình | Tương tác đã kiểm chứng |
 |---|---|---|
-| `/` | Dashboard | Đánh dấu nhiệm vụ hằng ngày (+XP mẫu), xem thành thạo kỹ năng, mở nhanh Flashcards/Translation/Map |
-| `/map` | Learning Map | Bản đồ SVG 9 chặng (Việt Nam → 8 thành phố Đức → Ausbildung) trên desktop, timeline dọc trên mobile, chọn chặng tự do |
-| `/flashcards` | Vocabulary Flashcard | Lật thẻ (`Space`/click), phát âm `de-DE` (Web Speech API + fallback IPA), đánh giá `Again/Hard/Good/Easy` (`1–4`) → chuyển `/result` |
-| `/dictionary` | Dictionary | Tìm kiếm trực tiếp (`DE-VI`, `VI-DE`, `DE-EN`), mạo từ, IPA, hình thái, provenance/review status, lưu thẻ mẫu, thông tin gói Alpha Phase 1 |
-| `/translation` | Translation Practice | Nhập câu tiếng Đức, thanh chèn `ä ö ü Ä Ö Ü ß` đúng vị trí con trỏ, gợi ý 3 nấc, ngăn kéo tra từ giữ nguyên bản nháp, chấm tất định 3 trạng thái (`Đúng`/`Cần xem lại`/`Chưa khớp`), thông báo trung thực AI tắt ở Prototype |
-| `/grammar` | Grammar Detail | Chọn 3 chủ điểm mẫu, công thức, bảng responsive, ví dụ song ngữ, lỗi người Việt hay gặp, bookmark, bài tập kiểm tra nhanh |
-| `/result` | Lesson Result | Fritz `celebration`/`encouragement`, tổng hợp độ chính xác/XP/thời gian, danh sách lỗi cần ôn, nút luyện lại & tiếp tục hành trình |
+| `/` | Dashboard | Editorial Adventure Hero + Study Rhythm Ribbon, đánh dấu nhiệm vụ (+XP), mức độ sẵn sàng theo kỹ năng, mở nhanh Flashcards/Translation/Map |
+| `/map` | Learning Map | Bản đồ SVG Adventure Journal 9 chặng với la bàn, đường đồng mức, landmark kiến trúc Đức đặc trưng từng thành phố và biểu tượng Fritz; mobile timeline dọc; chọn chặng tự do |
+| `/flashcards` | Vocabulary Flashcard | Lật thẻ mượt (`Space`/click), phát âm `de-DE` (fallback IPA), ghi nhận sổ rating từng thẻ (`Again/Hard/Good/Easy`) bảo toàn đủ mọi thẻ `Again`/`Hard` sang `/result` |
+| `/dictionary` | Dictionary | Tìm kiếm 3 chiều (`DE-VI`, `VI-DE`, `DE-EN`), mạo từ kèm chữ, IPA, hình thái, lưu thẻ, và **Mobile Quick Detail Sheet** mở ngay khi chạm từ trên điện thoại |
+| `/translation` | Translation Practice | Thanh chèn `ä ö ü Ä Ö Ü ß` đúng vị trí con trỏ, gợi ý 3 nấc, **Dictionary Drawer + Grammar Drawer ngay trong bài** giữ nguyên bản nháp/gợi ý/tiến độ, ghi nhận sổ chấm từng câu (`Đúng`/`Cần xem lại`/`Chưa khớp`) tổng hợp chính xác sang `/result` |
+| `/grammar` | Grammar Detail | 3 chủ điểm mẫu, công thức, bảng responsive, ví dụ song ngữ, lỗi người Việt hay gặp, bookmark, bài tập kiểm tra nhanh |
+| `/result` | Lesson Result | Fritz `celebration`/`encouragement`, tổng hợp chính xác số câu đúng/cần xem lại/cần ôn lại, danh sách đầy đủ mục sai/khó và nút luyện lại đúng nguồn phiên |
 
 ## 5. Khả năng tiếp cận, Trạng thái & Responsive
 - Desktop sidebar (`244px` tại `1280–1440px`), tablet drawer (`768px`), mobile bottom nav 5 mục (`360–390px`), `Focus Mode` ẩn chrome phụ.

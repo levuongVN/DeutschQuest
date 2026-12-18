@@ -4,31 +4,30 @@ import { BookOpen, Compass, Home, Layers, Languages, Search, Trophy, X } from 'l
 import { usePrototype } from '@/context/PrototypeContext';
 import { PROTOTYPE_LEXEMES } from '@/data/prototypeFixtures';
 import { ArticlePill } from '@/components/ui/Primitives';
+import { Dialog, DialogClose, ModalContent } from '@/components/ui/sheet';
 
 const QUICK_ROUTES = [
-  { path: '/', label: 'Dashboard · Bảng điều khiển', icon: Home },
-  { path: '/map', label: 'Learning Map · Hành trình Việt Nam → Đức', icon: Compass },
-  { path: '/flashcards', label: 'Vocabulary Flashcard · Ôn thẻ từ vựng', icon: Layers },
-  { path: '/dictionary', label: 'Dictionary · Tra từ điển DE–VI', icon: Search },
-  { path: '/translation', label: 'Translation Practice · Luyện dịch câu', icon: Languages },
-  { path: '/grammar', label: 'Grammar Detail · Ngữ pháp A1–B2', icon: BookOpen },
-  { path: '/result', label: 'Lesson Result · Tổng kết bài học', icon: Trophy },
+  { path: '/', label: 'Tổng quan · Dashboard', icon: Home },
+  { path: '/map', label: 'Hành trình · Việt Nam → Đức', icon: Compass },
+  { path: '/flashcards', label: 'Thẻ từ vựng · Flashcards', icon: Layers },
+  { path: '/dictionary', label: 'Từ điển DE–VI · Dictionary', icon: Search },
+  { path: '/translation', label: 'Luyện dịch · Translation', icon: Languages },
+  { path: '/grammar', label: 'Ngữ pháp · Grammar Detail', icon: BookOpen },
+  { path: '/result', label: 'Tổng kết bài · Lesson Result', icon: Trophy },
 ];
 
 export const CommandPalette: React.FC = () => {
   const { commandOpen, setCommandOpen, announce } = usePrototype();
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
     if (commandOpen) {
       setQuery('');
-      setTimeout(() => inputRef.current?.focus(), 10);
     }
   }, [commandOpen]);
-
-  if (!commandOpen) return null;
 
   const q = query.trim().toLowerCase();
   const matchedRoutes = QUICK_ROUTES.filter((r) => !q || r.label.toLowerCase().includes(q));
@@ -47,16 +46,20 @@ export const CommandPalette: React.FC = () => {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 pt-16 sm:pt-24"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Tìm nhanh lệnh và từ vựng"
-      onClick={() => setCommandOpen(false)}
-    >
-      <div
-        className="w-full max-w-xl rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
+    <Dialog open={commandOpen} onOpenChange={setCommandOpen}>
+      <ModalContent
+        accessibleTitle="Tìm nhanh lệnh và từ vựng"
+        onOpenAutoFocus={(e) => {
+          previousFocusRef.current = document.activeElement as HTMLElement | null;
+          e.preventDefault();
+          inputRef.current?.focus();
+        }}
+        onCloseAutoFocus={(e) => {
+          if (previousFocusRef.current) {
+            e.preventDefault();
+            previousFocusRef.current.focus();
+          }
+        }}
       >
         <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] px-4 py-3">
           <Search className="h-5 w-5 text-[var(--text-secondary)] shrink-0" aria-hidden="true" />
@@ -69,20 +72,18 @@ export const CommandPalette: React.FC = () => {
             aria-label="Nhập từ khóa tìm kiếm nhanh"
             className="flex-1 bg-transparent text-[15px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
-          <button
-            type="button"
-            onClick={() => setCommandOpen(false)}
+          <DialogClose
             aria-label="Đóng bảng tìm kiếm nhanh"
             className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
           >
-            <X className="h-4 w-4" />
-          </button>
+            <X className="h-4 w-4" aria-hidden="true" />
+          </DialogClose>
         </div>
 
         <div className="max-h-[60vh] overflow-y-auto p-3 space-y-4">
           <div>
             <p className="px-2 pb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Điều hướng 7 màn hình Prototype
+              Điều hướng nhanh
             </p>
             <div className="space-y-1">
               {matchedRoutes.map((route) => {
@@ -105,7 +106,7 @@ export const CommandPalette: React.FC = () => {
           {matchedWords.length > 0 && (
             <div>
               <p className="px-2 pb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Tra nhanh từ điển (Dữ liệu mẫu)
+                Tra nhanh từ điển
               </p>
               <div className="space-y-1">
                 {matchedWords.map((w) => (
@@ -129,10 +130,10 @@ export const CommandPalette: React.FC = () => {
         </div>
 
         <div className="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)]/60 px-4 py-2 text-xs text-[var(--text-secondary)]">
-          <span>Phím tắt: Ctrl/Cmd + K mở nhanh · Esc để đóng</span>
-          <span>Prototype UI</span>
+          <span>Ctrl/Cmd + K mở nhanh · Esc đóng</span>
+          <span>DeutschQuest</span>
         </div>
-      </div>
-    </div>
+      </ModalContent>
+    </Dialog>
   );
 };

@@ -1,22 +1,37 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
 import {
   AlertCircle,
+  AlertTriangle,
   BookOpen,
   CheckCircle2,
   HelpCircle,
   Lightbulb,
   Search,
   Sparkles,
-  X,
 } from 'lucide-react';
-import { PROTOTYPE_LEXEMES, PROTOTYPE_TRANSLATIONS } from '@/data/prototypeFixtures';
-import { ArticlePill, Badge, Button } from '@/components/ui/Primitives';
-import { usePrototype } from '@/context/PrototypeContext';
+import {
+  PROTOTYPE_GRAMMAR_LESSONS,
+  PROTOTYPE_LEXEMES,
+  PROTOTYPE_TRANSLATIONS,
+} from '@/data/prototypeFixtures';
+import { ArticlePill, Badge, Button, ProgressBar } from '@/components/ui/Primitives';
+import { Dialog, SheetContent } from '@/components/ui/sheet';
+import { usePrototype, type SessionMistake } from '@/context/PrototypeContext';
 
 const UMLAUT_CHARS = ['ä', 'ö', 'ü', 'Ä', 'Ö', 'Ü', 'ß'] as const;
 
 type GradeOutcome = 'idle' | 'correct' | 'needs_review' | 'incorrect';
+
+interface TranslationItemResult {
+  itemId: string;
+  promptVi: string;
+  userAnswer: string;
+  expected: string;
+  outcome: Exclude<GradeOutcome, 'idle'>;
+  explanationVi: string;
+}
 
 function normalizeSentence(s: string): string {
   return s.trim().replace(/\s+/g, ' ').replace(/[.!?]+$/, '').toLowerCase();
@@ -27,7 +42,9 @@ export const TranslationPage: React.FC = () => {
   const [draft, setDraft] = useState('');
   const [hintStep, setHintStep] = useState(0);
   const [outcome, setOutcome] = useState<GradeOutcome>('idle');
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [resultsById, setResultsById] = useState<Record<string, TranslationItemResult>>({});
+  const [dictDrawerOpen, setDictDrawerOpen] = useState(false);
+  const [grammarDrawerOpen, setGrammarDrawerOpen] = useState(false);
   const [drawerQuery, setDrawerQuery] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const pendingCaretRef = useRef<number | null>(null);
@@ -35,6 +52,8 @@ export const TranslationPage: React.FC = () => {
   const { setLastSession, announce } = usePrototype();
 
   const item = PROTOTYPE_TRANSLATIONS[itemIndex]!;
+  const linkedGrammar =
+    PROTOTYPE_GRAMMAR_LESSONS.find((g) => g.id === item.grammarId) ?? PROTOTYPE_GRAMMAR_LESSONS[0]!;
 
   useLayoutEffect(() => {
     if (pendingCaretRef.current !== null && textareaRef.current) {
@@ -58,25 +77,41 @@ export const TranslationPage: React.FC = () => {
     setDraft(next);
   };
 
-  const handleCheck = () => {
-    const cleaned = normalizeSentence(draft);
-    if (!cleaned) return;
-
+  const evaluateDraft = (rawDraft: string): Exclude<GradeOutcome, 'idle'> => {
+    const cleaned = normalizeSentence(rawDraft);
     const exactMatch = item.acceptedAnswers.some((ans) => normalizeSentence(ans) === cleaned);
-    if (exactMatch) {
-      setOutcome('correct');
-      announce('Kết quả: Chính xác theo đáp án mẫu Prototype');
-      return;
-    }
+    if (exactMatch) return 'correct';
 
-    // Deterministic similarity check -> NeedsReview if key words match
     const keyTokens = normalizeSentence(item.acceptedAnswers[0]!).split(' ');
     const matchedTokens = keyTokens.filter((tok) => cleaned.includes(tok));
     if (matchedTokens.length >= Math.ceil(keyTokens.length * 0.65)) {
-      setOutcome('needs_review');
+      return 'needs_review';
+    }
+    return 'incorrect';
+  };
+
+  const handleCheck = () => {
+    if (!draft.trim()) return;
+    const nextOutcome = evaluateDraft(draft);
+    setOutcome(nextOutcome);
+
+    setResultsById((prev) => ({
+      ...prev,
+      [item.id]: {
+        itemId: item.id,
+        promptVi: item.promptVi,
+        userAnswer: draft.trim(),
+        expected: item.acceptedAnswers[0]!,
+        outcome: nextOutcome,
+        explanationVi: item.explanationVi,
+      },
+    }));
+
+    if (nextOutcome === 'correct') {
+      announce('Kết quả: Chính xác theo đáp án mẫu');
+    } else if (nextOutcome === 'needs_review') {
       announce('Kết quả: Cần xem lại chi tiết khác biệt');
     } else {
-      setOutcome('incorrect');
       announce('Kết quả: Chưa khớp đáp án mẫu');
     }
   };
@@ -87,27 +122,40 @@ export const TranslationPage: React.FC = () => {
       setDraft('');
       setHintStep(0);
       setOutcome('idle');
-    } else {
-      setLastSession({
-        sourceLabel: 'Luyện dịch câu VI → DE (Prototype)',
-        totalItems: PROTOTYPE_TRANSLATIONS.length,
-        correctCount: outcome === 'correct' ? 2 : 1,
-        xpEarned: 35,
-        durationMinutes: 5,
-        mistakes:
-          outcome !== 'correct'
-            ? [
-                {
-                  prompt: item.promptVi,
-                  userAnswer: draft || '(chưa nhập)',
-                  expected: item.acceptedAnswers[0]!,
-                  noteVi: item.explanationVi,
-                },
-              ]
-            : [],
-      });
-      navigate('/result');
+      return;
     }
+
+    // Aggregate ALL recorded per-item results accurately (never rely on last item alone)
+    const allResults = PROTOTYPE_TRANSLATIONS.map((t) => resultsById[t.id]).filter(
+      (r): r is TranslationItemResult => Boolean(r),
+    );
+    const correctCount = allResults.filter((r) => r.outcome === 'correct').length;
+    const needsReviewCount = allResults.filter((r) => r.outcome === 'needs_review').length;
+    const incorrectCount = allResults.filter((r) => r.outcome === 'incorrect').length;
+
+    const mistakes: SessionMistake[] = allResults
+      .filter((r) => r.outcome !== 'correct')
+      .map((r) => ({
+        id: r.itemId,
+        prompt: r.promptVi,
+        userAnswer: r.userAnswer,
+        expected: r.expected,
+        status: r.outcome === 'needs_review' ? 'needs_review' : 'incorrect',
+        noteVi: r.explanationVi,
+      }));
+
+    setLastSession({
+      sourceLabel: 'Luyện dịch câu VI → DE',
+      retryRoute: '/translation',
+      totalItems: PROTOTYPE_TRANSLATIONS.length,
+      correctCount,
+      needsReviewCount,
+      incorrectCount,
+      xpEarned: 15 + correctCount * 15 + needsReviewCount * 5,
+      durationMinutes: 5,
+      mistakes,
+    });
+    navigate('/result');
   };
 
   const drawerMatches = PROTOTYPE_LEXEMES.filter(
@@ -117,42 +165,54 @@ export const TranslationPage: React.FC = () => {
       w.meaningVi.toLowerCase().includes(drawerQuery.toLowerCase()),
   );
 
+  const completedCount = Object.keys(resultsById).length;
+
   return (
     <div className="max-w-3xl mx-auto space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1">
             <Badge tone="mint">Câu {itemIndex + 1} / {PROTOTYPE_TRANSLATIONS.length}</Badge>
             <Badge tone="blue">{item.level} · {item.direction}</Badge>
-            <Badge tone="neutral">{item.reviewStatus}</Badge>
           </div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">Luyện dịch câu</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
+            Luyện dịch câu
+          </h1>
         </div>
 
-        <Button variant="secondary" size="sm" onClick={() => setDrawerOpen(true)}>
-          <Search className="h-4 w-4" aria-hidden="true" />
-          <span>Tra từ ngay</span>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => setGrammarDrawerOpen(true)}>
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
+            <span>Ngữ pháp</span>
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => setDictDrawerOpen(true)}>
+            <Search className="h-4 w-4" aria-hidden="true" />
+            <span>Tra từ ngay</span>
+          </Button>
+        </div>
       </div>
 
-      {/* Main Translation Canvas */}
+      <ProgressBar
+        value={completedCount}
+        max={PROTOTYPE_TRANSLATIONS.length}
+        label="Tiến độ phiên luyện dịch"
+      />
+
+      {/* Main Translation Studio Canvas */}
       <section className="dq-card p-5 sm:p-7 space-y-5">
         <div className="space-y-1.5">
           <div className="text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
-            Chủ đề: {item.topic} — Hãy dịch sang tiếng Đức
+            Chủ đề: {item.topic} — Dịch sang tiếng Đức
           </div>
           <p className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] leading-snug">
             “{item.promptVi}”
           </p>
         </div>
 
-        {/* Umlaut & Eszett Toolbar */}
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label htmlFor="translation-input" className="text-xs font-semibold text-[var(--text-secondary)]">
-              Câu trả lời tiếng Đức của bạn (nhấn nút ký tự đặc biệt để chèn đúng vị trí con trỏ):
-            </label>
-          </div>
+        <div className="space-y-2.5">
+          <label htmlFor="translation-input" className="block text-xs font-semibold text-[var(--text-secondary)]">
+            Câu tiếng Đức của bạn (nhấn ký tự bên dưới để chèn đúng vị trí con trỏ):
+          </label>
 
           <div className="flex flex-wrap gap-1.5" role="toolbar" aria-label="Chèn ký tự tiếng Đức đặc biệt">
             {UMLAUT_CHARS.map((ch) => (
@@ -161,7 +221,7 @@ export const TranslationPage: React.FC = () => {
                 type="button"
                 onClick={() => insertCharAtCaret(ch)}
                 aria-label={`Chèn ký tự ${ch}`}
-                className="min-h-[40px] min-w-[40px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-base font-bold text-[var(--text-primary)] hover:bg-[var(--brand-primary-soft)] hover:border-[var(--brand-primary)] cursor-pointer"
+                className="min-h-[42px] min-w-[42px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-base font-bold text-[var(--text-primary)] hover:bg-[var(--brand-primary-soft)] hover:border-[var(--brand-primary)] cursor-pointer transition-colors"
                 lang="de"
               >
                 {ch}
@@ -177,6 +237,7 @@ export const TranslationPage: React.FC = () => {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
+              if (dictDrawerOpen || grammarDrawerOpen) return;
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 handleCheck();
@@ -187,9 +248,13 @@ export const TranslationPage: React.FC = () => {
           />
         </div>
 
-        {/* Progressive Hints */}
         {hintStep > 0 && (
-          <div className="rounded-xl border border-[var(--brand-secondary)]/30 bg-[var(--brand-secondary-soft)]/70 p-3.5 space-y-1.5">
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16 }}
+            className="rounded-xl border border-[var(--brand-secondary)]/30 bg-[var(--brand-secondary-soft)]/70 p-3.5 space-y-1.5"
+          >
             <div className="text-xs font-bold text-[var(--brand-secondary-ink)]">
               Gợi ý mức {hintStep} / {item.hints.length}
             </div>
@@ -198,11 +263,10 @@ export const TranslationPage: React.FC = () => {
                 {i + 1}. {h}
               </p>
             ))}
-          </div>
+          </motion.div>
         )}
 
-        {/* Action Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
           <div className="flex flex-wrap gap-2">
             <Button
               variant="secondary"
@@ -211,25 +275,27 @@ export const TranslationPage: React.FC = () => {
               disabled={hintStep >= item.hints.length}
             >
               <Lightbulb className="h-4 w-4" aria-hidden="true" />
-              <span>{hintStep >= item.hints.length ? 'Đã hiện hết gợi ý' : `Xem gợi ý (${hintStep}/${item.hints.length})`}</span>
+              <span>{hintStep >= item.hints.length ? 'Đã hiện hết gợi ý' : `Gợi ý (${hintStep}/${item.hints.length})`}</span>
             </Button>
-            <Link to={`/grammar?id=${item.grammarId}`}>
-              <Button variant="ghost" size="sm">
-                <BookOpen className="h-4 w-4" aria-hidden="true" />
-                <span>{item.grammarTitle}</span>
-              </Button>
-            </Link>
+            <Button variant="ghost" size="sm" onClick={() => setGrammarDrawerOpen(true)}>
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              <span>{item.grammarTitle}</span>
+            </Button>
           </div>
 
-          <Button onClick={handleCheck} disabled={!draft.trim()}>
+          <Button onClick={handleCheck} disabled={!draft.trim()} className="w-full sm:w-auto">
             Kiểm tra câu dịch
           </Button>
         </div>
 
-        {/* Deterministic 3-state Result Feedback */}
         {outcome !== 'idle' && (
-          <div
+          <motion.div
+            key={`${item.id}-${outcome}`}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
             role="status"
+            data-testid={`translation-outcome-${outcome}`}
             className={`rounded-xl border p-4 space-y-3 ${
               outcome === 'correct'
                 ? 'border-[var(--brand-primary)]/40 bg-[var(--brand-primary-soft)]/70'
@@ -238,7 +304,7 @@ export const TranslationPage: React.FC = () => {
                   : 'border-[var(--brand-error)]/40 bg-[var(--brand-error-soft)]/75'
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 font-bold text-base">
                 {outcome === 'correct' && (
                   <>
@@ -272,57 +338,35 @@ export const TranslationPage: React.FC = () => {
               </div>
               <p className="text-[var(--text-secondary)]">{item.explanationVi}</p>
             </div>
-          </div>
+          </motion.div>
         )}
       </section>
 
-      {/* Honest AI Advisory Status Notice */}
-      <div className="dq-card p-4 flex items-start gap-3 text-xs text-[var(--text-secondary)]">
+      <div className="dq-card p-3.5 flex items-start gap-3 text-xs text-[var(--text-secondary)]">
         <Sparkles className="h-4 w-4 text-[var(--brand-purple)] mt-0.5 shrink-0" aria-hidden="true" />
-        <div>
-          <strong className="text-[var(--text-primary)]">AI chấm dịch &amp; giải thích (Gemini Free Tier):</strong>{' '}
-          Chưa kích hoạt trong Phase 2 Prototype (0 VND). Khi triển khai Phase 7A, hệ thống chấm tất định trước và chỉ dùng AI ở chế độ tham khảo khi có quota &amp; consent.
-        </div>
+        <span>
+          <strong className="text-[var(--text-primary)]">Chế độ chấm tất định:</strong> AI giải thích câu dịch (Gemini Free Tier) chưa kích hoạt ở bản Prototype.
+        </span>
       </div>
 
-      {/* Inline Dictionary Side Drawer (preserves draft!) */}
-      {drawerOpen && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/45"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Tra từ nhanh trong bài dịch"
-          onClick={() => setDrawerOpen(false)}
+      {/* Inline Dictionary Drawer (Radix Dialog: focus trap + Escape + focus restore; preserves draft!) */}
+      <Dialog open={dictDrawerOpen} onOpenChange={setDictDrawerOpen}>
+        <SheetContent
+          side="right"
+          title="Tra từ nhanh trong bài dịch"
+          description="Bản nháp và tiến độ của bạn được giữ nguyên khi tra từ."
+          closeLabel="Đóng ngăn kéo tra từ"
         >
-          <div
-            className="h-full w-full max-w-md bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] p-5 flex flex-col gap-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-              <div>
-                <h2 className="font-bold text-base text-[var(--text-primary)]">Tra từ nhanh (giữ nguyên bài dịch)</h2>
-                <p className="text-xs text-[var(--text-secondary)]">Đóng ngăn kéo để tiếp tục gõ mà không mất dữ liệu.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Đóng ngăn kéo tra từ"
-                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl hover:bg-[var(--bg-subtle)] cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
+          <div className="space-y-4">
             <input
               type="search"
               value={drawerQuery}
               onChange={(e) => setDrawerQuery(e.target.value)}
               placeholder="Gõ từ cần tra (vd: heißen, wohnen, sprechen)..."
               aria-label="Tìm từ trong ngăn kéo"
-              className="min-h-[44px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)]"
+              className="w-full min-h-[44px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)]"
             />
-
-            <div className="flex-1 overflow-y-auto space-y-2.5">
+            <div className="space-y-2.5">
               {drawerMatches.map((w) => (
                 <div key={w.id} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 space-y-1">
                   <div className="flex items-center gap-2">
@@ -335,8 +379,66 @@ export const TranslationPage: React.FC = () => {
               ))}
             </div>
           </div>
-        </div>
-      )}
+        </SheetContent>
+      </Dialog>
+
+      {/* Inline Grammar Drawer (Radix Dialog: preserves draft, hintStep & itemIndex!) */}
+      <Dialog open={grammarDrawerOpen} onOpenChange={setGrammarDrawerOpen}>
+        <SheetContent
+          side="right"
+          title={linkedGrammar.title}
+          description="Xem nhanh quy tắc ngữ pháp mà không rời khỏi bài dịch."
+          closeLabel="Đóng ngăn kéo ngữ pháp"
+        >
+          <div className="space-y-4 text-sm">
+            <div className="rounded-xl border-l-4 border-[var(--brand-primary)] bg-[var(--brand-primary-soft)]/55 p-3.5 space-y-1">
+              <div className="text-xs font-bold uppercase tracking-wide text-[var(--brand-primary-ink)]">
+                Công thức
+              </div>
+              <div className="font-bold text-[var(--text-primary)]">{linkedGrammar.formula}</div>
+              <p className="text-xs text-[var(--text-secondary)]">{linkedGrammar.summaryVi}</p>
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead className="bg-[var(--bg-subtle)] text-[var(--text-primary)]">
+                  <tr>
+                    {linkedGrammar.tableHeaders.slice(0, 3).map((h) => (
+                      <th key={h} className="px-2.5 py-2 font-bold whitespace-nowrap">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {linkedGrammar.tableRows.map((row, idx) => (
+                    <tr key={idx} className="bg-[var(--bg-surface)]">
+                      {row.slice(0, 3).map((cell, cIdx) => (
+                        <td key={cIdx} className="px-2.5 py-2 text-[var(--text-primary)]" lang={cIdx > 0 ? 'de' : 'vi'}>
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">Ví dụ</div>
+              {linkedGrammar.examples.map((ex, i) => (
+                <div key={i} className="rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] p-3 space-y-0.5">
+                  <div className="font-bold text-[var(--text-primary)]" lang="de">{ex.de}</div>
+                  <div className="text-xs text-[var(--text-secondary)]">{ex.vi}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-xl border border-[var(--brand-fox)]/35 bg-[var(--brand-fox-soft)] p-3 flex items-start gap-2.5 text-xs">
+              <AlertTriangle className="h-4 w-4 text-[var(--brand-fox)] mt-0.5 shrink-0" aria-hidden="true" />
+              <p className="text-[var(--text-primary)]">{linkedGrammar.commonMistakeVi}</p>
+            </div>
+          </div>
+        </SheetContent>
+      </Dialog>
     </div>
   );
 };

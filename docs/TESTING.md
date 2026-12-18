@@ -70,3 +70,11 @@ P00-02 tiếp nối: kiểm tra mục tiếng Đức, nghĩa, hình thái và ol
 | `cd frontend && CI=true npm test` | **PASS (6/6)** | Vitest + React Testing Library (`PrototypeApp.test.tsx`): Fritz 5 poses, Light/Dark + Focus Mode, Flashcard flip/rate, Umlaut caret insertion + drawer preserves draft, Dictionary search/save, Ctrl+K + Empty/Error/Offline states. |
 | `cd frontend && npm run test:e2e` | **PASS (30/30)** | Playwright Chromium (`159.0.8154.6`) chụp 28 ảnh thật (`1280×800` & `390×844` × Light/Dark), 0 lỗi tràn ngang tại `360/390/768/1280/1440px`, kiểm `Tab` skip-link, `Ctrl+K`, `Escape`, `prefers-reduced-motion: reduce` và 0 lỗi console/pageerror. [SCREENSHOT_INDEX.md](../reports/ui-prototype/SCREENSHOT_INDEX.md). |
 | Kiểm tra trực quan ảnh chụp | **PASS (sau 1 vòng sửa & chụp lại)** | Phát hiện và sửa 3 điểm: chuyển mobile bottom nav sang `sticky bottom-0`, rút gọn `15/20 phút` 1 dòng trên mobile, tăng `viewBox` SVG bản đồ (`1100×340`) để nhãn node không chạm viền. |
+
+## Kiểm chứng Phase 2.1 · Final Polish trước Gate 2 (18/12/2026)
+
+| Lệnh / Hạng mục | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| `cd frontend && npm run lint && npm run typecheck && npm run build` | **PASS** | ESLint `0E/0W`, `tsc --noEmit` `0E`, Vite build chia chunk sạch `0W` (`vendor-react 16.37 kB`, `vendor-ui 16.10 kB`, `vendor-motion 20.37 kB`, `index 108.16 kB` gzip). |
+| `cd frontend && CI=true npm test` | **PASS (6/6)** | Kiểm toán contrast WCAG AA (`>= 4.5:1` Light & Dark), 0 `<Link><Button>` lồng nhau, full 5-card Flashcard multi-`Again`/`Hard` ledger, full Translation Q1 sai/Q2 đúng & Q1 đúng/Q2 sai, giữ draft/gợi ý qua cả Dictionary & Grammar Drawer, `Ctrl+K` & State Sheet. |
+| `cd frontend && npm run test:e2e` | **PASS (34/34)** | 28 ảnh mới + 3 ảnh đối chiếu trước/sau tại [before-polish](../reports/ui-prototype/before-polish/), 0 tràn ngang `360/390/768/1280/1440px`, 0 `a>button`, clearance bottom nav trên mobile, full E2E Flashcards + Translation 2 chiều, mobile Dictionary quick-sheet, focus restoration sau `Escape` & `prefers-reduced-motion: reduce`. |

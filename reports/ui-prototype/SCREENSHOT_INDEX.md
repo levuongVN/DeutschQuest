@@ -1,13 +1,13 @@
-# Screenshot Index — Phase 2 UI Prototype (`P02-03`)
+# Screenshot Index — Phase 2.1 Final Polish (`P02-03`)
 
-- **Ngày chụp:** 18/12/2026
+- **Ngày chụp lại (Final Polish):** 18/12/2026
 - **Trình duyệt thực thi:** Playwright Chromium (`159.0.8154.6`)
-- **Tổng số ảnh:** **28 ảnh thật** (7 màn hình × 2 viewport × 2 theme)
-- **Kiểm tra responsive bổ sung:** 0 lỗi tràn ngang (`scrollWidth <= clientWidth`) tại `360px`, `390px`, `768px` (tablet), `1280px` và `1440px` trên toàn bộ 7 route.
-- **Kiểm tra trực quan & tinh chỉnh đã áp dụng:**
-  - Chuyển mobile bottom nav sang `sticky bottom-0` và rút gọn nhãn `15/20 phút` không bị xuống 2 dòng trên `390px`.
-  - Tăng chiều cao `viewBox` SVG bản đồ hành trình (`1100×340`) và nới khoảng cách nhãn trên các node `Köln`, `Hamburg`, `Đích đến`, `Việt Nam` để không chạm viền tròn/khung.
-  - Xác nhận hiển thị đầy đủ dấu tiếng Việt và umlaut/ß tiếng Đức (`Be Vietnam Pro` self-hosted WOFF2), độ tương phản WCAG AA trên cả Light và Dark Mode.
+- **Tổng số ảnh:** **28 ảnh thật** (7 màn hình × 2 viewport × 2 theme) + **3 ảnh đối chiếu Trước/Sau** tại `reports/ui-prototype/before-polish/`
+- **Kết quả kiểm chứng Playwright:** **34/34 PASS** (28 ảnh thật, 0 tràn ngang tại `360/390/768/1280/1440px`, 0 `a>button` lồng nhau, kiểm clearance mobile bottom nav, full E2E Flashcards nhiều thẻ `Again`/`Hard`, full E2E Translation 2 chiều đúng/sai + Dictionary & Grammar Drawer giữ bản nháp, mobile Dictionary quick-sheet, `Tab`/`Ctrl+K`/`Escape` focus restoration & `prefers-reduced-motion`).
+- **So sánh Trước / Sau Final Polish (baseline `df971cf` → Phase 2.1):**
+  - Dashboard Desktop Light: [Trước](before-polish/01-dashboard-desktop-light.png) → [Sau](screenshots/01-dashboard-desktop-light.png) (phân cấp Studio Hero + Study Rhythm Ribbon, bỏ cảm giác dashboard KPI, gọn badge)
+  - Learning Map Desktop Light: [Trước](before-polish/02-learning-map-desktop-light.png) → [Sau](screenshots/02-learning-map-desktop-light.png) (thêm la bàn, đường đồng mức, landmark kiến trúc Đức đặc trưng từng thành phố + biểu tượng cáo Fritz tại Frankfurt)
+  - Dashboard Mobile Dark: [Trước](before-polish/01-dashboard-mobile-dark.png) → [Sau](screenshots/01-dashboard-mobile-dark.png) (bottom nav neo gọn mép dưới, không che nội dung)
 
 | # | Màn hình | Route | Viewport | Theme | Tệp ảnh |
 |---:|---|---|---|---|---|

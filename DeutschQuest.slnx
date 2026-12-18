@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/tools/">
+    <Project Path="tools/DeutschQuest.DataProcessor/DeutschQuest.DataProcessor.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DeutschQuest.DataProcessor.Tests/DeutschQuest.DataProcessor.Tests.csproj" />
+  </Folder>
+</Solution>

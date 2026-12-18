@@ -35,3 +35,16 @@ WHERE s.name = 'DucViet' AND w.word IN ('Schule', 'Bank');
 Kết quả kiểm tại máy nằm trong [biên bản xác minh](../reports/data-audit/verification.txt).
 
 P00-02 tiếp nối: kiểm tra mục tiếng Đức, nghĩa, hình thái và oldid của từng nguồn trong [Phiếu đối chiếu 10 mục](../reports/data-audit/alpha-tu-gioi-thieu.md). Kiểm tra tại máy cho thấy 10 mục khớp tập alpha_probe của audit, 10 oldid phân biệt. Hai câu Tatoeba được xác minh bằng ID trong deu_sentences_detailed.tsv.bz2. Kết quả thủ công là bằng chứng discovery, chưa có xác nhận của người duyệt nội dung.
+
+## Kiểm chứng Phase 1 · 18/12/2026
+
+| Lệnh | Trạng thái | Bằng chứng |
+|---|---|---|
+| `dotnet restore DeutschQuest.slnx` | PASS (0 advisory) | Sinh `packages.lock.json` cho cả CLI và Test project, 0 cảnh báo NU1901–NU1904. |
+| `dotnet build DeutschQuest.slnx --no-restore -m:1 -nr:false` | PASS (0W / 0E) | Build sạch với `TreatWarningsAsErrors=true`, `Nullable=enable`. |
+| `dotnet test tests/DeutschQuest.DataProcessor.Tests/DeutschQuest.DataProcessor.Tests.csproj --no-build --verbosity normal` | PASS (11/11) | Unit (NFC, `Maße`≠`Masse`, homograph, malformed JSONL/partial tail, CSV multiline, XLSX macro/bounds, SafeDownloader allowlist, license gate, review state machine, content QA defects) + Integration trên snapshot thật `data/raw/` khớp 100% số đếm Phase 0. |
+| `dotnet tools/DeutschQuest.DataProcessor/bin/Debug/net10.0/DeutschQuest.DataProcessor.dll audit --format md/json` | PASS | Xuất [dataprocessor-audit.md](../reports/data-audit/dataprocessor-audit.md) và [dataprocessor-audit.json](../reports/data-audit/dataprocessor-audit.json). |
+| Chạy lặp 2 lần độc lập `import (S1,S2,S3,S7) -> validate -> export v0.1.0-alpha` + `diff -u` manifest + `verify-pack` | PASS | 0 diff giữa run 1 và run 2 cho cả `cc-by-sa-wiktionary` và `cc-by-tatoeba`; `verify-pack` báo `valid: true, errors: []`; toàn bộ shard 31–183 KiB (`< 25 MiB`). |
+| `dotnet ... content audit --input content/drafts/alpha-tu-gioi-thieu.json --format md` | PASS schema / BLOCKED Content-ready | 0 lỗi schema/link/license; báo trung thực `0/300` A1 reviewed (10 bản ghi đang ở `Draft`). |
+| `git check-ignore -v data/raw/vi.jsonl.gz data/staging/test.db` | PASS | Khớp `.gitignore` (`/data/raw/`, `/data/staging/`). |
+| UI prototype screenshots, Firebase emulator, live Gemini | NOT RUN / BLOCKED | Thuộc Phase 2, 3, 7A/7B (chưa tới phase hoặc thiếu xác minh account). |

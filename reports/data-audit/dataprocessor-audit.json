@@ -1,0 +1,166 @@
+{
+  "schemaVersion": "1.0.0",
+  "wiktionarySources": {
+    "S1": {
+      "sourceId": "S1",
+      "fileName": "en-de.jsonl.part",
+      "bytes": 1048576,
+      "sha256": "f67d774732eda900595498a5359c440f1ca6714adb750b26f2d709fdeb2d08dd",
+      "checksumMatchesRegistry": true,
+      "totalRows": 205,
+      "deRows": 205,
+      "partialTailExcluded": 1,
+      "senses": 300,
+      "sensesWithGloss": 300,
+      "rowsWithIpa": 140,
+      "rowsWithExamples": 37,
+      "formRecords": 4011,
+      "distinctDeHeads": 166,
+      "candidateDeLemmas": 144,
+      "distinctDeForms": 1631,
+      "rejectCount": 0,
+      "alphaProbeGlossedSenses": {
+        "Hallo": 0,
+        "Name": 0,
+        "heißen": 0,
+        "kommen": 0,
+        "wohnen": 0,
+        "sprechen": 0,
+        "Deutsch": 0,
+        "lernen": 0,
+        "ich": 0,
+        "du": 0
+      }
+    },
+    "S2": {
+      "sourceId": "S2",
+      "fileName": "de.jsonl.part",
+      "bytes": 1048576,
+      "sha256": "c63e2cb911549d7e742a95841552c1f4cda668b0a9606cbed95269337ef2998e",
+      "checksumMatchesRegistry": true,
+      "totalRows": 95,
+      "deRows": 48,
+      "partialTailExcluded": 1,
+      "senses": 84,
+      "sensesWithGloss": 84,
+      "rowsWithIpa": 48,
+      "rowsWithExamples": 45,
+      "formRecords": 841,
+      "distinctDeHeads": 39,
+      "candidateDeLemmas": 39,
+      "distinctDeForms": 400,
+      "rejectCount": 0,
+      "alphaProbeGlossedSenses": {
+        "Hallo": 1,
+        "Name": 0,
+        "heißen": 0,
+        "kommen": 0,
+        "wohnen": 0,
+        "sprechen": 0,
+        "Deutsch": 0,
+        "lernen": 0,
+        "ich": 1,
+        "du": 1
+      }
+    },
+    "S3": {
+      "sourceId": "S3",
+      "fileName": "vi.jsonl.gz",
+      "bytes": 34422366,
+      "sha256": "1f0abd21982660b5fc2eff5eb3fbacbed2d9fe8f476af794dbed0d927ffb8187",
+      "checksumMatchesRegistry": true,
+      "totalRows": 425353,
+      "deRows": 1813,
+      "partialTailExcluded": 0,
+      "senses": 1932,
+      "sensesWithGloss": 1924,
+      "rowsWithIpa": 1029,
+      "rowsWithExamples": 27,
+      "formRecords": 1302,
+      "distinctDeHeads": 1717,
+      "candidateDeLemmas": 623,
+      "distinctDeForms": 1200,
+      "rejectCount": 0,
+      "alphaProbeGlossedSenses": {
+        "Hallo": 0,
+        "Name": 0,
+        "heißen": 0,
+        "kommen": 0,
+        "wohnen": 0,
+        "sprechen": 4,
+        "Deutsch": 1,
+        "lernen": 0,
+        "ich": 0,
+        "du": 1
+      }
+    }
+  },
+  "s4Vnme": {
+    "totalWords": 54153,
+    "integrityCheck": "ok",
+    "foreignKeyErrors": 0,
+    "missingPosCount": 55600,
+    "missingTextCount": 0,
+    "bySource": {
+      "DucViet": {},
+      "VietDuc": {}
+    },
+    "deProbes": {
+      "Schule": 1,
+      "Bank": 1,
+      "Schloss": 0,
+      "Maße": 1,
+      "Masse": 1,
+      "gegangen": 1,
+      "geholfen": 0,
+      "Bücher": 1,
+      "Kindern": 0,
+      "besser": 1
+    }
+  },
+  "s5StarDict": {
+    "entries": 43680,
+    "distinctHeads": 43637,
+    "exactHeadsInS4": 42252,
+    "ifoContent": "StarDict's dict ifo file\nversion=2.4.2\nwordcount=43680\nidxfilesize=854002\nbookname=star_ducviet\nsametypesequence=m\n",
+    "crcValid": true
+  },
+  "s6Grundwortschatz": {
+    "totalWordRows": 13040,
+    "distinctNonEmptyLemmas": 10853,
+    "rowsWithArticle": 4346,
+    "columns": [
+      "id",
+      "original_id",
+      "word",
+      "lemma",
+      "article",
+      "genus",
+      "word_type",
+      "grade_level",
+      "audio_path",
+      "frequency_json",
+      "enrichment_json",
+      "metadata_json"
+    ],
+    "translationLanguages": {
+      "en": 27587
+    }
+  },
+  "s7Tatoeba": {
+    "deuSentenceRows": 789356,
+    "vieSentenceRows": 33328,
+    "directLinks": 471,
+    "uniquePairs": 471,
+    "joinedPairs": 470,
+    "bothNamedPairs": 470,
+    "rejects": [
+      {
+        "sourceId": "S7",
+        "recordLocator": "link:5779-392",
+        "reasonCode": "ORPHAN_TATOEBA_LINK",
+        "message": "Liên kết Tatoeba thiếu câu đầu mút (vi=False, de=False)."
+      }
+    ]
+  }
+}

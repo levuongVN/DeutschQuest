@@ -12,4 +12,12 @@ Stack bắt buộc giữ đủ theo [mục 2 đặc tả](prompt-kit/PROJECT_REQ
 
 Firebase công bố Admin .NET SDK hỗ trợ .NET 6+ và khuyến nghị 8+, nên net10.0 phù hợp ở mức target. Hướng dẫn sử dụng thư viện Firestore C# tại [Google Cloud](https://cloud.google.com/dotnet/docs/reference/Google.Cloud.Firestore/latest).
 
-Chưa có manifest, SDK NuGet/npm đã chọn hoặc lockfile. Tương thích toàn đồ thị, advisories từng phiên bản và test emulator là NOT RUN. Khi phát sinh dependency, kiểm tra framework/engines, advisory và restore/build trước khi pin.
+## NuGet dependencies đã pin cho Phase 1 (18/12/2026)
+
+Solution [DeutschQuest.slnx](../DeutschQuest.slnx) dùng `net10.0`, `Nullable=enable`, `TreatWarningsAsErrors=true`, `RestorePackagesWithLockFile=true` ([Directory.Build.props](../Directory.Build.props)). Đã kiểm NuGet Audit với 0 cảnh báo/advisory:
+- `Microsoft.Data.Sqlite.Core` `10.0.5` + `SQLitePCLRaw.bundle_e_sqlite3` `3.0.2` (chọn bản 3.x thay vì 2.1.11 để tránh GHSA-2m69-gcr7-jv3q).
+- `SharpCompress` `0.48.0` (chọn bản 0.48.0 để tránh GHSA-6c8g-7p36-r338).
+- `Microsoft.NET.Test.Sdk` `17.13.0`, `xunit` `2.9.3`, `xunit.runner.visualstudio` `3.0.2`.
+- Lockfiles: [tools/DeutschQuest.DataProcessor/packages.lock.json](../tools/DeutschQuest.DataProcessor/packages.lock.json) · [tests/DeutschQuest.DataProcessor.Tests/packages.lock.json](../tests/DeutschQuest.DataProcessor.Tests/packages.lock.json).
+
+Frontend npm lockfile, backend ASP.NET Core và test Firebase emulator là NOT RUN (thuộc Phase 2–3).

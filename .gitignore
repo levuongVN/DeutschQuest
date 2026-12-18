@@ -1,1 +1,7 @@
 /data/raw/
+/data/staging/
+**/bin/
+**/obj/
+.vs/
+*.user
+.DS_Store

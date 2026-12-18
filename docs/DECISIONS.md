@@ -12,3 +12,5 @@
 Đây là quyết định thiết kế trong phạm vi stack đã chốt. Chưa có triển khai hay phê duyệt ngoại lệ.
 
 **007 · Alpha tự biên soạn.** Chủ dự án chọn “Tự giới thiệu” cho 10 mục của P00-02. Đánh giá độ phủ theo mục tiêu hội thoại của chủ đề. Lưu bằng chứng riêng cho từng mục, tiếp tục chờ chủ dự án duyệt nội dung.
+
+**008 · Pin dependency an toàn & GZip xác định (Phase 1, 18/12/2026).** Chọn `Microsoft.Data.Sqlite.Core 10.0.5` + `SQLitePCLRaw.bundle_e_sqlite3 3.0.2` (tránh GHSA-2m69-gcr7-jv3q trên 2.1.11) và `SharpCompress 0.48.0` (tránh GHSA-6c8g-7p36-r338 trên 0.39.0). Đọc `.xlsx` bằng `ZipArchive` + `XmlReader` có giới hạn bytes/rows/cells và cấm DTD/macro để tránh thêm thư viện ngoài. Chuẩn hóa header GZip (MTIME=0, OS=0x03) để hai lần chạy export trên cùng đầu vào luôn cho cùng byte và SHA-256. Lưu manifest + `LICENSE_NOTICES.md` trong `content/packages/v0.1.0-alpha/`, giữ binary shard và staging SQLite trong `data/staging/` (gitignored).

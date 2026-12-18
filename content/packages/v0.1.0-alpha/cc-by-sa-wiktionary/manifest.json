@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "1.0.0",
+  "datasetVersion": "v0.1.0-alpha",
+  "licenseGroup": "cc-by-sa-wiktionary",
+  "sources": [
+    {
+      "sourceId": "S1",
+      "name": "Kaikki German (enwiktionary)",
+      "license": "CC BY-SA 4.0 / GFDL",
+      "attribution": "Wiktionary contributors (enwiktionary) via Kaikki.org / wiktextract (CC BY-SA 4.0 / GFDL)",
+      "obligations": "Ghi nguồn trang mục từ, tác giả qua lịch sử sửa đổi Wiktionary, nguồn dump Kaikki, giấy phép CC BY-SA và thay đổi."
+    },
+    {
+      "sourceId": "S2",
+      "name": "de Wiktionary raw (Kaikki)",
+      "license": "CC BY-SA 4.0 / GFDL",
+      "attribution": "Wiktionary contributors (dewiktionary) via Kaikki.org / wiktextract (CC BY-SA 4.0 / GFDL)",
+      "obligations": "Lọc lang_code=de, giữ nhóm sense riêng, ghi attribution và share-alike."
+    },
+    {
+      "sourceId": "S3",
+      "name": "vi Wiktionary raw (Kaikki)",
+      "license": "CC BY-SA 4.0 / GFDL",
+      "attribution": "Wiktionary contributors (viwiktionary) via Kaikki.org / wiktextract (CC BY-SA 4.0 / GFDL)",
+      "obligations": "Lọc lang_code=de, giữ attribution và share-alike; gloss imported chỉ phục vụ tra cứu, không làm đáp án chấm bài."
+    }
+  ],
+  "recordCounts": {
+    "lexemes": 2036,
+    "senses": 2315,
+    "forms": 6057,
+    "sentencePairs": 0,
+    "reviewedCoreEntries": 0
+  },
+  "shards": [
+    {
+      "id": "index-exact",
+      "kind": "index",
+      "path": "indexes/exact.json.gz",
+      "encoding": "gzip+json",
+      "compressedBytes": 50704,
+      "uncompressedBytes": 133233,
+      "sha256": "6141d1038a7b587f923d9cd38f4164ea0886155967bd9aa4bedbdf6b6702594f",
+      "recordCount": 3354
+    },
+    {
+      "id": "index-form",
+      "kind": "index",
+      "path": "indexes/form.json.gz",
+      "encoding": "gzip+json",
+      "compressedBytes": 36104,
+      "uncompressedBytes": 186699,
+      "sha256": "173599b3fc3221f299844e06a1102a2ebd3744b7212a2ba4c3121a5490b119f9",
+      "recordCount": 4666
+    },
+    {
+      "id": "index-prefix",
+      "kind": "index",
+      "path": "indexes/prefix.json.gz",
+      "encoding": "gzip+json",
+      "compressedBytes": 31795,
+      "uncompressedBytes": 145264,
+      "sha256": "bbc9ffb419e299881d9fcbbbfbcbe7983c96ee52dd3bd9e4b70645b873aab947",
+      "recordCount": 811
+    },
+    {
+      "id": "index-vi-reverse",
+      "kind": "index",
+      "path": "indexes/vi-reverse.json.gz",
+      "encoding": "gzip+json",
+      "compressedBytes": 105825,
+      "uncompressedBytes": 403531,
+      "sha256": "abf70fee1165e1ca8b18bba61fe724334775cf8f79434a12ad434c25ddbed4d7",
+      "recordCount": 1765
+    },
+    {
+      "id": "lexemes-0001",
+      "kind": "lexemes",
+      "path": "shards/lexemes-0001.json.gz",
+      "encoding": "gzip+json",
+      "compressedBytes": 183259,
+      "uncompressedBytes": 2097104,
+      "sha256": "0a060c64bf1343605eae4c8c038cf28f2951d38b0963145d2aad3fca5d4fcca4",
+      "recordCount": 1490
+    },
+    {
+      "id": "lexemes-0002",
+      "kind": "lexemes",
+      "path": "shards/lexemes-0002.json.gz",
+      "encoding": "gzip+json",
+      "compressedBytes": 65554,
+      "uncompressedBytes": 761696,
+      "sha256": "0a8bde7b78de9d629a6102d25aa947de676374a94eeb89571bae48e015cf9572",
+      "recordCount": 546
+    }
+  ],
+  "previousVersionMigrationMap": {},
+  "canonicalContentSha256": "d8beba66496b657aba3bd49f526cff24bdff0d5c867a5844c01b04c422cd4811"
+}

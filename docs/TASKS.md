@@ -1,5 +1,7 @@
 # Sổ task
 
+## Phase 0 · Discovery (DONE)
+
 | ID | Tiêu chí và bằng chứng | Trạng thái |
 |---|---|---|
 | P00-01 / F01 | Kiểm repo/toolchain, nguồn, matrix Free Tier, tách quota tài khoản. [Budget](FREE_TIER_BUDGET.md) · [Môi trường](TECH_STACK.md) | PASS discovery công khai, BLOCKED kiểm account |
@@ -7,13 +9,19 @@
 | P00-03 / F01,Q04 | ADR, drafts API/schema/sync, retention, FSRS, AI bắt buộc, cost model. [Quyết định](DECISIONS.md) | PASS cho tài liệu thiết kế |
 | P00-04 / Q04 | Seed ma trận, test IDs, backlog, trạng thái và handoff. [Traceability](REQUIREMENTS_TRACEABILITY.md) · [Kiểm chứng](TESTING.md) | PASS cho baseline |
 
-## Phase 1 · chỉ là kế hoạch
+## Phase 1 · DataProcessor & Dictionary Packages (DONE — Tool-ready & Source-ready; Content-ready tách riêng ở Phase 8.5)
+
+| ID | Tiêu chí và bằng chứng | Trạng thái |
+|---|---|---|
+| P01-01 / D01 | CLI `.NET 10`, source registry, adapters streaming (JSONL/GZ/PART, JSON, CSV, XLSX, SQLite, Tatoeba BZ2, StarDict read-only), safe downloader, `audit` khớp 100% số đếm Phase 0. [Audit CLI](../reports/data-audit/dataprocessor-audit.md) | DONE · PASS |
+| P01-02 / D02 | Staging SQLite offline (parameterized SQL), NFC, giữ nguyên hoa/umlaut (`Maße`≠`Masse`), tách homograph, liên kết forms, cổng bản quyền chặn S4/S5/S6/S8 xuất công khai, rerun không trùng. [PipelineService](../tools/DeutschQuest.DataProcessor/Services/PipelineService.cs) | DONE · PASS |
+| P01-03 / D03 | Xuất gói tách theo giấy phép (`cc-by-sa-wiktionary`, `cc-by-tatoeba`), 4 chỉ mục (`exact`, `prefix`, `form`, `vi-reverse`), GZip xác định (0 diff giữa 2 lần chạy độc lập), shard 31–183 KiB (`< 25 MiB`), `manifest.json` SHA-256 + `LICENSE_NOTICES.md` + `verify-pack`. [Pipeline](DICTIONARY_PIPELINE.md) | DONE · PASS |
+| P01-04 / Q02 | Schema nội dung + 6 lệnh `content audit|validate|coverage|duplicates|export|report`, máy trạng thái duyệt, tự hủy duyệt khi sửa, bất biến `Published`, kiểm trùng/thiếu đáp án/link hỏng/giấy phép, báo trung thực `0/300` A1 reviewed. [ContentQaService](../tools/DeutschQuest.DataProcessor/Services/ContentQaService.cs) | DONE · PASS (Content-ready BLOCKED theo thiết kế) |
+
+## Phase 2 · UI/UX Design System & Interactive Prototype (NEXT — NOT STARTED, chờ review Phase 1)
 
 | Task | Phụ thuộc | Nghiệm thu dự kiến |
 |---|---|---|
-| P01-01 · adapters/audit | Gate 0, snapshot hợp lệ, SDK .NET 10 | CLI streaming, đếm và checksum đối chiếu báo cáo |
-| P01-02 · chuẩn hóa/provenance | P01-01 | NFC, form/lemma, homograph và license tách biệt, rerun không trùng |
-| P01-03 · export/index | P01-02 | Hai lần chạy cùng checksum, shard <25 MiB, manifest có attribution |
-| P01-04 · QA schema | P01-02 | Phát hiện trùng, thiếu đáp án, link hỏng và thiếu reviewer |
+| P02-01 / U01,U02 | Gate 0–1, Node/Vite/React/Tailwind/shadcn | Design system, bảng màu/nhãn mạo từ, mascot Fritz 5 biểu cảm, 7 màn hình tương tác, 28 ảnh chụp Playwright thật (desktop/mobile, light/dark), chờ chủ dự án duyệt trước khi triển khai UI phụ thuộc |
 
-Cả bốn task P01 đều NOT STARTED. [Chi tiết](prompt-kit/phases/PHASE_01.md).
+[Chi tiết Phase 2](prompt-kit/phases/PHASE_02.md).

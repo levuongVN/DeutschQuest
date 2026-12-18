@@ -42,9 +42,19 @@ Tài liệu chung cho QUALITY_GATES và ACCEPTANCE_CRITERIA.
 | `P05-04` Deterministic `ExerciseGenerator` (`exgen-v1.0.0`, 0 AI) | **PASS** | [ExerciseGenerator.cs](../backend/DeutschQuest.Domain/Learning/ExerciseGenerator.cs) ↔ [exerciseGenerator.ts](../frontend/src/lib/exerciseGenerator.ts): từ chối `Imported`/`Draft`, không bịa hình thái thiếu, loại đồng nghĩa/biến thể khỏi distractor MCQ, seed xác định. |
 | `P05-05` Idempotent Learning Event Contract, API `/api/v1/learning/*` & Dashboard/Result bền vững | **PASS** | [LearningApplicationService.cs](../backend/DeutschQuest.Application/Services/LearningApplicationService.cs), [LessonResultPage.tsx](../frontend/src/features/result/LessonResultPage.tsx), [DashboardPage.tsx](../frontend/src/features/dashboard/DashboardPage.tsx): backend `15/15 PASS`, Vitest `21/21 PASS`, Playwright `4/4 PASS` (`P5-E2E-02` giữ `/result` qua reload, `P5-E2E-03` Dashboard đọc thật `56 XP (1 phiên)`, `4/9 từ` & nhãn `Chưa đủ chứng cứ` khi `< 3` lượt). |
 
+## Gate 6 · Grammar Library, Personal Notebook, Curriculum & Content Manager (Phase 6 · 18/12/2026) — DONE & VERIFIED
+
+| Tiêu chí Phase 6 (`P06-01`..`P06-05`) | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| `P06-01` Grammar Library tìm/lọc, Safe Markdown & tiến độ/bookmark bền vững | **PASS** | [GrammarPage.tsx](../frontend/src/features/grammar/GrammarPage.tsx), [safeMarkdown.tsx](../frontend/src/lib/safeMarkdown.tsx): lọc theo trình độ `A1–B2`, cách (`Kasus`), tìm kiếm, đánh dấu bài & lưu kết quả bài tập gắn `publishedVersion` bền vững qua reload (`P6-E2E-02`). |
+| `P06-02` Content Manager CRUD, Review Workflow & Immutable Published Snapshots | **PASS** | [ContentManagerPage.tsx](../frontend/src/features/content/ContentManagerPage.tsx), [ContentWorkflowService.cs](../backend/DeutschQuest.Domain/Content/ContentWorkflowService.cs): chặn XSS (`<script>`, `javascript:`, `onerror`, `<iframe>`), tự hạ về `Draft` khi sửa bài đã duyệt/xuất bản mà không sửa snapshot `v1` bất biến, nhập JSON báo lỗi từng dòng (`P6-E2E-01`). |
+| `P06-03` Curriculum Hierarchy (Klett *Netzwerk neu* ISBN & B2 độc lập) | **PASS** | [curriculumCatalog.ts](../frontend/src/lib/curriculumCatalog.ts), [ContentApplicationService.cs](../backend/DeutschQuest.Application/Services/ContentApplicationService.cs): chỉ dùng ISBN xác minh danh mục, nhãn `unverified` / `user-defined` trung thực không bịa tên chương, đổi giáo trình bảo toàn 100% lịch sử FSRS (`P6-E2E-04`). |
+| `P06-04` Personal Notebook Safe Markdown & Note → Flashcard Draft | **PASS** | [NotebookPage.tsx](../frontend/src/features/notebook/NotebookPage.tsx), [contentService.ts](../frontend/src/lib/contentService.ts): ghi chú theo ngày/Kapitel/thẻ, bảng Markdown an toàn, chuyển 1-click sang thẻ Flashcard cá nhân vào Dexie `vocabItems` (`P6-E2E-03`). |
+| `P06-05` Kiểm chứng tổng hợp Backend + Vitest + Playwright | **PASS** | Backend `17/17 PASS` (`0W/0E`), Frontend Vitest `24/24 PASS`, Playwright Phase 6 `4/4 PASS` + 4 ảnh thật tại [SCREENSHOT_INDEX.md](../reports/ui-phase6/SCREENSHOT_INDEX.md). |
+
 ## Tổng hợp 4 Readiness Gates toàn dự án
 1. **Tool / Pipeline-ready (Gate 1):** **PASS** (Alpha Package-ready; full corpus expansion tách riêng).
 2. **UI-approved (Gate 2 · `P02-04`):** **PASS — OWNER-APPROVED (18/12/2026)**.
-3. **Full-stack Emulator-ready & Offline Core (Gates 3–5):** **DONE & VERIFIED (Auth/Sync + Offline Dictionary + Vocabulary/FSRS-5 Core)**.
+3. **Full-stack Emulator-ready & Offline Core (Gates 3–6):** **DONE & VERIFIED (Auth/Sync + Offline Dictionary + Vocabulary/FSRS-5 + Grammar/Notebook/Content Manager)**.
 4. **Content-ready (Phase 8.5):** **BLOCKED** (`0/300` A1 reviewed; 10 mục alpha vẫn là `Draft`).
 5. **Live Integration / Production-ready (Firebase Hosted + Gemini Live + Phase 9):** **BLOCKED** (chưa có Firebase Hosted project/UID thật, chưa xác minh quota Gemini free và chưa có phê duyệt deploy; chi phí thực tế `0 VND`; chủ dự án ưu tiên chạy local / Tailscale).

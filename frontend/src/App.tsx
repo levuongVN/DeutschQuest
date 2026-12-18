@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
@@ -11,6 +11,12 @@ import { DictionaryPage } from '@/features/dictionary/DictionaryPage';
 import { TranslationPage } from '@/features/translation/TranslationPage';
 import { GrammarPage } from '@/features/grammar/GrammarPage';
 import { LessonResultPage } from '@/features/result/LessonResultPage';
+const NotebookPage = lazy(() =>
+  import('@/features/notebook/NotebookPage').then((m) => ({ default: m.NotebookPage })),
+);
+const ContentManagerPage = lazy(() =>
+  import('@/features/content/ContentManagerPage').then((m) => ({ default: m.ContentManagerPage })),
+);
 import { LoginPage } from '@/features/auth/LoginPage';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { SettingsPage } from '@/features/settings/SettingsPage';
@@ -35,6 +41,22 @@ export const AppRoutes: React.FC = () => (
       <Route path="/dictionary" element={<DictionaryPage />} />
       <Route path="/translation" element={<TranslationPage />} />
       <Route path="/grammar" element={<GrammarPage />} />
+      <Route
+        path="/notebook"
+        element={
+          <Suspense fallback={<div className="p-6 text-sm text-[var(--text-muted)]">Đang tải Sổ tay...</div>}>
+            <NotebookPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/content"
+        element={
+          <Suspense fallback={<div className="p-6 text-sm text-[var(--text-muted)]">Đang tải Quản lý nội dung...</div>}>
+            <ContentManagerPage />
+          </Suspense>
+        }
+      />
       <Route path="/result" element={<LessonResultPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route

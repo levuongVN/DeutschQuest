@@ -319,6 +319,85 @@ export interface BackupStagingRecord {
   stagedAtUtc: string;
 }
 
+export type ContentReviewStatus = 'Draft' | 'Reviewed' | 'Published' | 'Rejected';
+
+export interface GrammarExerciseRecord {
+  exerciseId: string;
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanationVi: string;
+  hintVi?: string;
+}
+
+export interface GrammarLessonRecord {
+  lessonId: string;
+  title: string;
+  subtitleVi: string;
+  level: 'A1' | 'A2' | 'B1' | 'B2';
+  topicTag: string;
+  caseTag: string;
+  formula: string;
+  summaryVi: string;
+  markdownBody: string;
+  tableHeaders: string[];
+  tableRows: string[][];
+  examples: { de: string; vi: string; noteVi?: string }[];
+  exceptionsVi: string[];
+  commonMistakeVi: string;
+  exercises: GrammarExerciseRecord[];
+  kapitelIds: string[];
+  status: ContentReviewStatus;
+  revision: number;
+  publishedVersion: number | null;
+  license: string;
+  sourceAttribution: string;
+  updatedAtUtc: string;
+}
+
+export interface GrammarPublishedSnapshotRecord {
+  snapshotKey: string; // `${lessonId}::v${publishedVersion}`
+  lessonId: string;
+  publishedVersion: number;
+  contentHash: string;
+  snapshot: GrammarLessonRecord;
+  publishedAtUtc: string;
+}
+
+export interface GrammarProgressRecord {
+  lessonId: string;
+  bookmarked: boolean;
+  answersByExerciseId: Record<string, number>;
+  completedExerciseIds: string[];
+  publishedVersion: number | null;
+  updatedAtUtc: string;
+}
+
+export interface NotebookEntryRecord {
+  noteId: string;
+  title: string;
+  dateIso: string; // YYYY-MM-DD
+  kapitelId: string;
+  markdownBody: string;
+  teacherExampleDe?: string;
+  teacherExampleVi?: string;
+  tags: string[];
+  linkedWordIds: string[];
+  linkedGrammarIds: string[];
+  convertedWordId?: string | null;
+  updatedAtUtc: string;
+}
+
+export interface CurriculumStateRecord {
+  id: 'main';
+  editionId: string;
+  volumeId: string;
+  activeKapitelId: string;
+  learnedKapitelIds: string[];
+  mappingStatus: 'unverified' | 'verified' | 'user-defined';
+  updatedAtUtc: string;
+}
+
 /**
  * Public-only IndexedDB database for static dictionary packs (NEVER contains personal user data).
  * Uses versioned staging keys (`packVersion`) so failed upgrades preserve the previous active version atomically.
@@ -375,6 +454,11 @@ export class UserOfflineDatabase extends Dexie {
   reviewCards!: Table<FsrsCardRecord, string>;
   learningEvents!: Table<LearningEventRecord, string>;
   studySessions!: Table<StudySessionRecord, string>;
+  grammarLessons!: Table<GrammarLessonRecord, string>;
+  grammarPublishedSnapshots!: Table<GrammarPublishedSnapshotRecord, string>;
+  grammarProgress!: Table<GrammarProgressRecord, string>;
+  notebookEntries!: Table<NotebookEntryRecord, string>;
+  curriculumState!: Table<CurriculumStateRecord, string>;
 
   constructor(uid: string) {
     if (!uid || uid.includes('/')) {
@@ -411,6 +495,25 @@ export class UserOfflineDatabase extends Dexie {
       reviewCards: 'cardId, wordId, skill, dueAtUtc, state',
       learningEvents: 'eventId, wordId, skill, occurredAtUtc, synced',
       studySessions: 'sessionId, completedAtUtc, mode',
+    });
+    this.version(4).stores({
+      settings: 'entityId',
+      outbox: 'operationId, queuedAtUtc, entityType, entityId',
+      syncMeta: 'key',
+      deviceMeta: 'key',
+      conflicts: 'conflictId, operationId, entityId',
+      backupStaging: 'id',
+      customWords: 'wordId, linkedLexemeId, lemmaNfc, searchCasefold, savedToDeck, updatedAtUtc',
+      decks: 'deckId, name, updatedAtUtc',
+      vocabItems: 'wordId, deckId, lemmaNfc, pos, level, favorite, reviewProvenance, updatedAtUtc',
+      reviewCards: 'cardId, wordId, skill, dueAtUtc, state',
+      learningEvents: 'eventId, wordId, skill, occurredAtUtc, synced',
+      studySessions: 'sessionId, completedAtUtc, mode',
+      grammarLessons: 'lessonId, level, topicTag, caseTag, status, updatedAtUtc',
+      grammarPublishedSnapshots: 'snapshotKey, lessonId, publishedVersion, publishedAtUtc',
+      grammarProgress: 'lessonId, bookmarked, updatedAtUtc',
+      notebookEntries: 'noteId, dateIso, kapitelId, updatedAtUtc',
+      curriculumState: 'id',
     });
   }
 }

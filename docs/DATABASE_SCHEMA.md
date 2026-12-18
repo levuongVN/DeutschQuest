@@ -34,3 +34,9 @@ Mọi đường dẫn đều suy ra từ `AuthenticatedPrincipal.Uid` sau khi x�
     - `reviewCards`: `cardId (wordId::skill), wordId, skill, dueAtUtc, state, updatedAtUtc` (trạng thái FSRS-5 tách riêng theo 7 kỹ năng).
     - `learningEvents`: `eventId, wordId, skill, occurredAtUtc, synced` (nhật ký sự kiện học idempotent, ghi atomic cùng `reviewCards` & `outbox`).
     - `studySessions`: `sessionId, completedAtUtc` (lưu bền vững tổng kết phiên học cho `/result` và `/dashboard` qua reload).
+  - Phase 6 (`DeutschQuest_User_{uid}` v4):
+    - `grammarLessons`: `lessonId, level, topicTag, caseTag, status, updatedAtUtc` (bài ngữ pháp cá nhân theo luồng `Draft → Reviewed → Published / Rejected`).
+    - `grammarPublishedSnapshots`: `snapshotKey (lessonId::vN), lessonId, publishedVersion, publishedAtUtc` (bản chụp bất biến kèm SHA-256 hash; sửa Draft mới không thay đổi snapshot cũ).
+    - `grammarProgress`: `lessonId, bookmarked, updatedAtUtc` (tiến độ làm bài tập & đánh dấu bài gắn với `publishedVersion`).
+    - `notebookEntries`: `noteId, dateIso, kapitelId, updatedAtUtc` (sổ tay cá nhân Markdown an toàn, ví dụ giáo viên, thẻ, liên kết từ/ngữ pháp & chuyển thành Flashcard).
+    - `curriculumState`: `id ('main')` (giáo trình/edition/volume/Kapitel đang học & danh sách Kapitel đã hoàn thành; đổi giáo trình giữ nguyên lịch sử học).

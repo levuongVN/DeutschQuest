@@ -59,3 +59,13 @@
 | P05-03 / V03 | FSRS-5 Reference (`fsrs-5-ref-v1`, 19 tham số) đối xứng C#↔TS, tách riêng 7 kỹ năng, `ReplayCanonical` bất biến thứ tự UTC & an toàn DST. [FsrsScheduler.cs](../backend/DeutschQuest.Domain/Learning/FsrsScheduler.cs) · [fsrsClient.ts](../frontend/src/lib/fsrsClient.ts) | **DONE & VERIFIED** |
 | P05-04 / V04 | `ExerciseGenerator` xác định (`exgen-v1.0.0`, 0 AI) đối xứng C#↔TS, chặn `Imported`/`Draft`, bỏ dạng bài thiếu hình thái, loại đồng nghĩa khỏi distractor MCQ. [ExerciseGenerator.cs](../backend/DeutschQuest.Domain/Learning/ExerciseGenerator.cs) · [exerciseGenerator.ts](../frontend/src/lib/exerciseGenerator.ts) | **DONE & VERIFIED** |
 | P05-05 / V05 | Hợp đồng sự kiện học idempotent (`eventId`), 3 API `/api/v1/learning/*`, `/result` bền vững qua reload, `/dashboard` đọc dữ liệu FSRS & chứng cứ kỹ năng thật (`15/15` BE + `21/21` FE Vitest + `4/4` Playwright E2E). [LearningAndFsrsTests.cs](../backend/DeutschQuest.Tests/LearningAndFsrsTests.cs) · [run-phase5-e2e.mjs](../frontend/e2e/run-phase5-e2e.mjs) | **DONE & VERIFIED** |
+
+## Phase 6 · Grammar Library, Personal Notebook, Curriculum & Content Manager (DONE & VERIFIED)
+
+| ID | Tiêu chí và bằng chứng | Trạng thái |
+|---|---|---|
+| P06-01 / G01 | `SafeMarkdown` (zero `dangerouslySetInnerHTML`, hỗ trợ bảng, chặn XSS) + `GrammarPage` tìm/lọc `A1–B2`/Kasus/đánh dấu & lưu tiến độ/bookmark vào Dexie v4. [GrammarPage.tsx](../frontend/src/features/grammar/GrammarPage.tsx) · [safeMarkdown.tsx](../frontend/src/lib/safeMarkdown.tsx) | **DONE & VERIFIED** |
+| P06-02 / G02 | `ContentManagerPage` + `ContentWorkflowService` (C#↔TS): CRUD Draft, live preview an toàn, `Draft→Reviewed→Published` tạo snapshot bất biến SHA-256, sửa sau xuất bản tạo Draft mới không sửa snapshot cũ, nhập/xuất JSON báo lỗi từng dòng. [ContentManagerPage.tsx](../frontend/src/features/content/ContentManagerPage.tsx) | **DONE & VERIFIED** |
+| P06-03 / C01,C02 | Mô hình `Textbook→Edition→Level→Volume→Kapitel` dùng ISBN Klett xác minh (`A1.1–B1.2`) + B2 độc lập, nhãn `unverified`/`user-defined` trung thực, đổi giáo trình bảo toàn 100% lịch sử FSRS. [curriculumCatalog.ts](../frontend/src/lib/curriculumCatalog.ts) | **DONE & VERIFIED** |
+| P06-04 / N01 | `NotebookPage` (`/notebook`): ghi chú ngày/Kapitel/thẻ, bảng Markdown an toàn, ví dụ giáo viên, chuyển 1-click sang thẻ Flashcard cá nhân vào Dexie `vocabItems`, nhập/xuất JSON. [NotebookPage.tsx](../frontend/src/features/notebook/NotebookPage.tsx) | **DONE & VERIFIED** |
+| P06-05 / G01..N01 | Kiểm chứng tổng hợp: Backend `17/17 PASS`, Frontend Vitest `24/24 PASS`, Playwright Phase 6 `4/4 PASS` + 4 ảnh thật tại [SCREENSHOT_INDEX.md](../reports/ui-phase6/SCREENSHOT_INDEX.md). | **DONE & VERIFIED** |

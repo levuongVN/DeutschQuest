@@ -1,0 +1,26 @@
+{
+  "generatedAtUtc": "2026-12-18T14:53:08.342Z",
+  "baseUrl": "http://127.0.0.1:4173",
+  "results": [
+    {
+      "id": "P6-E2E-01 Content Manager XSS block + Draft->Review->Publish immutable snapshot",
+      "status": "PASS",
+      "detail": "xssBlocked=\"Phát hiện mã HTML/script hoặc liên kết không an toàn (XSS).\""
+    },
+    {
+      "id": "P6-E2E-02 Grammar practice & bookmark persist in Dexie across reload",
+      "status": "PASS",
+      "detail": "bookmark=\"Đã đánh dấu bài\", progress=\"Bài tập kiểm tra nhanh (1/1 đúng)\""
+    },
+    {
+      "id": "P6-E2E-03 Notebook safe Markdown table + Note->Flashcard draft conversion",
+      "status": "PASS",
+      "detail": "Verified Markdown table & Flashcard draft created"
+    },
+    {
+      "id": "P6-E2E-04 Curriculum edition switch preserves history with honest mapping status",
+      "status": "PASS",
+      "detail": "Switched to B2 Independent track"
+    }
+  ]
+}

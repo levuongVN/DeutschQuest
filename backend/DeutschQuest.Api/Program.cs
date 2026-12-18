@@ -84,6 +84,7 @@ builder.Services.AddScoped<SyncApplicationService>();
 builder.Services.AddScoped<BackupRestoreService>();
 builder.Services.AddScoped<RetentionPolicyService>();
 builder.Services.AddScoped<LearningApplicationService>();
+builder.Services.AddScoped<ContentApplicationService>();
 
 var app = builder.Build();
 
@@ -254,6 +255,54 @@ api.MapPost("/learning/exercises/generate", (
 {
     _ = ctx.GetVerifiedPrincipal();
     return Results.Ok(svc.GenerateExercises(request));
+});
+
+// 6. Phase 6 — Grammar Library, Content Review Workflow (Immutable Published Versions) & Curriculum Mapping
+api.MapGet("/content/grammar", async (HttpContext ctx, ContentApplicationService svc, CancellationToken ct) =>
+{
+    var principal = ctx.GetVerifiedPrincipal();
+    var lessons = await svc.ListGrammarLessonsAsync(principal.Uid, ct);
+    var snapshots = await svc.ListPublishedSnapshotsAsync(principal.Uid, ct);
+    return Results.Ok(new { lessons, publishedSnapshots = snapshots });
+});
+
+api.MapPost("/content/grammar", async (
+    HttpContext ctx,
+    UpsertGrammarLessonRequest request,
+    ContentApplicationService svc,
+    CancellationToken ct) =>
+{
+    var principal = ctx.GetVerifiedPrincipal();
+    var lesson = await svc.UpsertDraftAsync(principal, request, ct);
+    return Results.Ok(lesson);
+});
+
+api.MapPost("/content/grammar/{lessonId}/transition", async (
+    HttpContext ctx,
+    string lessonId,
+    TransitionGrammarStatusRequest request,
+    ContentApplicationService svc,
+    CancellationToken ct) =>
+{
+    var principal = ctx.GetVerifiedPrincipal();
+    var (lesson, snapshot) = await svc.TransitionStatusAsync(principal, lessonId, request.TargetStatus, ct);
+    return Results.Ok(new { lesson, snapshot });
+});
+
+api.MapGet("/content/curriculum", async (HttpContext ctx, ContentApplicationService svc, CancellationToken ct) =>
+{
+    var principal = ctx.GetVerifiedPrincipal();
+    return Results.Ok(await svc.GetCurriculumAsync(principal.Uid, ct));
+});
+
+api.MapPut("/content/curriculum/active", async (
+    HttpContext ctx,
+    UpdateActiveCurriculumRequest request,
+    ContentApplicationService svc,
+    CancellationToken ct) =>
+{
+    var principal = ctx.GetVerifiedPrincipal();
+    return Results.Ok(await svc.UpdateActiveCurriculumAsync(principal, request, ct));
 });
 
 app.Run();

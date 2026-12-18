@@ -1,19 +1,15 @@
-# Bàn giao chốt Phase 6 (Grammar Library, Personal Notebook, Curriculum & Content Manager) · 18/12/2026
+# Bàn giao chốt Phase 7A (Translation Engine, Mistake Book & Mandatory Gemini Free Tier) · 18/12/2026
 
 ## 1. Trạng thái các Phase & Readiness Gates
-- **Phase 0–2.1:** `DONE & VERIFIED` (UI Owner-Approved).
-- **Phase 3 (Gate 3 — Full-stack Emulator-ready):** `DONE & VERIFIED` (`d0cf7f1`).
-- **Phase 4 (Gate 4 — Offline Dictionary, 3-Layer Search & Pack Lifecycle):** `DONE & VERIFIED` (`5aea92a`).
-- **Phase 5 (Gate 5 — Vocabulary, FSRS-5 Smart Review & Learning Core):** `DONE & VERIFIED` (`9169868`).
-- **Phase 6 (Gate 6 — Grammar Library, Personal Notebook, Curriculum & Content Manager):** **`DONE & VERIFIED`**.
-  - Backend `.NET 10`: `ContentWorkflowService`, `ContentApplicationService`, 5 endpoints `/api/v1/content/grammar*` & `/api/v1/content/curriculum*`, bảo đảm snapshot `Published` bất biến và chuyển đổi giáo trình bảo toàn 100% lịch sử FSRS (`17/17` xUnit PASS).
-  - Frontend Dexie v4 (`UserOfflineDatabase`): thêm 5 bảng (`grammarLessons`, `grammarPublishedSnapshots`, `grammarProgress`, `notebookEntries`, `curriculumState`); `SafeMarkdown` không dùng `dangerouslySetInnerHTML` chặn XSS; nâng cấp `/grammar` và thêm 2 màn hình mới `/notebook`, `/content` (lazy-loaded).
-  - Kiểm chứng thực tế: Backend `17/17 PASS`, Frontend ESLint `0E/0W` + `tsc --noEmit` + Vite PWA build + Vitest `24/24 PASS`, Playwright Phase 6 `4/4 PASS` + 4 ảnh thật tại [reports/ui-phase6/SCREENSHOT_INDEX.md](../reports/ui-phase6/SCREENSHOT_INDEX.md).
-- **Định hướng triển khai cá nhân:** Chạy local / Tailscale (`0 VND`, offline-first).
-- **Content-ready (Phase 8.5):** `BLOCKED` (`0/300` A1 reviewed; các bài ngữ pháp khởi đầu gắn nhãn trung thực `Original-Personal`).
+- **Phase 0–6:** `DONE & VERIFIED` (UI Owner-Approved; Offline Dictionary, FSRS-5, Grammar Library, Personal Notebook & Content Manager).
+- **Phase 7A (Gate 7A — Translation Engine, Mistake Book & Mandatory Gemini Free Tier):**
+  - **Software-ready:** **`DONE & VERIFIED`**.
+    - Chấm dịch 2 chiều xác định `VI ↔ DE` (C#↔TS parity), diff từng từ, bảo toàn NFC/umlaut/chữ hoa danh từ Đức, phương án cá nhân (`personalVariants`), `NeedsReview` (`score: null`).
+    - Provider Gemini Free Tier thật (`GeminiProvider.cs` gửi `x-goog-api-key` qua header, `responseMimeType: "application/json"`, không truyền key qua URL), `AiQuotaService` đặt chỗ nguyên tử từng lần thử + circuit breaker, `AiResultCache` tách UID, `AiResponseValidator` kiểm `0..100` / lọc `grammarRefs` / redact PII, fallback an toàn `0 VND` khi offline hoặc chưa có key.
+    - Sổ lỗi sai `/mistakes` đủ 10 nhóm lỗi chuẩn (`ARTICLE`..`MISSING_WORD`), lọc trạng thái/hướng/nhóm, link ngữ pháp & luyện lại tự đánh dấu khắc phục.
+    - Kiểm chứng thực tế: Backend `21/21` xUnit PASS (`0W/0E`), Frontend Vitest `26/26` PASS, Playwright Phase 7A `3/3` PASS + 2 ảnh thật tại [reports/ui-phase7a/SCREENSHOT_INDEX.md](../reports/ui-phase7a/SCREENSHOT_INDEX.md).
+  - **Live Gemini Smoke (`A07` / `P07A-05`):** **`BLOCKED`** (chưa nạp `GEMINI_API_KEY` thật vào môi trường; giữ `0 VND`).
+- **Content-ready (Phase 8.5):** `BLOCKED` (`0/300` A1 reviewed).
 
 ## 2. Bước tiếp theo đề xuất
-- **Phase 7A — Translation Engine, Mistake Book & Mandatory Real Gemini Free Tier Integration (`T01`, `T02`, `M01`, `A01`..`A04`):**
-  1. Bộ chấm dịch 2 chiều xác định (`Correct` / `Incorrect` / `NeedsReview`, không phạt phương án hợp lệ, lưu lịch sử & biến thể cá nhân).
-  2. Sổ lỗi sai (Mistake Book — 10 nhóm lỗi, lọc, giải thích, liên kết bài ngữ pháp & luyện lại).
-  3. Tích hợp thực sự Gemini Free Tier provider ở backend `.NET 10` (schema validation, quota reservation atomic, privacy/consent, circuit breaker, fail-closed; tắt/fallback an toàn khi chưa cấu hình `GEMINI_API_KEY` để giữ 0 VND).
+- **Phase 7B — AI Learning Assistant (10 Intents) & Sentence Analyzer (`A05`, `A06`)** hoặc nhảy thẳng **Phase 8 — Learning Analytics, Weakness Detection, Daily Plan, Learning Map & Gamification (`L01`..`L08`)** nếu bạn ưu tiên các tính năng học offline 100% trước.

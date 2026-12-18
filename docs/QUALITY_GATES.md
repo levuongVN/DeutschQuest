@@ -52,9 +52,19 @@ Tài liệu chung cho QUALITY_GATES và ACCEPTANCE_CRITERIA.
 | `P06-04` Personal Notebook Safe Markdown & Note → Flashcard Draft | **PASS** | [NotebookPage.tsx](../frontend/src/features/notebook/NotebookPage.tsx), [contentService.ts](../frontend/src/lib/contentService.ts): ghi chú theo ngày/Kapitel/thẻ, bảng Markdown an toàn, chuyển 1-click sang thẻ Flashcard cá nhân vào Dexie `vocabItems` (`P6-E2E-03`). |
 | `P06-05` Kiểm chứng tổng hợp Backend + Vitest + Playwright | **PASS** | Backend `17/17 PASS` (`0W/0E`), Frontend Vitest `24/24 PASS`, Playwright Phase 6 `4/4 PASS` + 4 ảnh thật tại [SCREENSHOT_INDEX.md](../reports/ui-phase6/SCREENSHOT_INDEX.md). |
 
+## Gate 7A · Translation Engine, Mistake Book & Mandatory Gemini Free Tier (Phase 7A · 18/12/2026) — DONE & VERIFIED (Software-ready; Live Gemini BLOCKED)
+
+| Tiêu chí Phase 7A (`P07A-01`..`P07A-05`) | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| `P07A-01` Bộ chấm dịch xác định 2 chiều (`VI↔DE`), personal variants & `NeedsReview` | **PASS** | [TranslationModels.cs](../backend/DeutschQuest.Domain/Translation/TranslationModels.cs) ↔ [translationEngine.ts](../frontend/src/lib/translationEngine.ts): không phạt phương án hợp lệ, bảo toàn NFC/umlaut/chữ hoa Đức (`CAPITALIZATION`), diff từng từ, câu chưa chắc trả `NeedsReview` (`score: null`). |
+| `P07A-02` Mandatory Real `GeminiProvider`, Quota nguyên tử, Cache UID, Circuit Breaker & Privacy | **PASS (Software-ready)** | [GeminiProvider.cs](../backend/DeutschQuest.Infrastructure/AI/GeminiProvider.cs), [AiModels.cs](../backend/DeutschQuest.Domain/AI/AiModels.cs), [TranslationAiServices.cs](../backend/DeutschQuest.Application/Services/TranslationAiServices.cs): key gửi qua header `x-goog-api-key` (không vào URL), redact email/SĐT, kiểm `score 0..100` & allowlist `grammarRefs`, đặt quota từng lần thử, fail-closed trên `429`/`403`/timeout/JSON lỗi. |
+| `P07A-03` Giao diện Luyện dịch 2 chiều, Consent & Internal Quota/Fallback UX | **PASS** | [TranslationPage.tsx](../frontend/src/features/translation/TranslationPage.tsx): chuyển hướng `VI↔DE`, lưu biến thể cá nhân, checkbox consent tường minh, fallback an toàn sang chấm xác định `0 VND` (`P7A-E2E-01`, `P7A-E2E-02`). |
+| `P07A-04` Sổ lỗi sai (Mistake Book — 10 nhóm lỗi chuẩn) | **PASS** | [MistakeBookPage.tsx](../frontend/src/features/mistakes/MistakeBookPage.tsx) & `/api/v1/mistakes`: đủ 10 nhóm (`ARTICLE`..`MISSING_WORD`), lọc trạng thái/hướng/nhóm, liên kết ngữ pháp `/grammar?id=...`, luyện lại & tự đánh dấu khắc phục (`P7A-E2E-03`). |
+| `P07A-05` Live Gemini Free Tier Smoke Test (`A07`) | **BLOCKED** | Chưa có `GEMINI_API_KEY` thật; tuyệt đối không đánh dấu Live Integration-ready từ test double. Chi phí thực tế: `0 VND`. |
+
 ## Tổng hợp 4 Readiness Gates toàn dự án
 1. **Tool / Pipeline-ready (Gate 1):** **PASS** (Alpha Package-ready; full corpus expansion tách riêng).
 2. **UI-approved (Gate 2 · `P02-04`):** **PASS — OWNER-APPROVED (18/12/2026)**.
-3. **Full-stack Emulator-ready & Offline Core (Gates 3–6):** **DONE & VERIFIED (Auth/Sync + Offline Dictionary + Vocabulary/FSRS-5 + Grammar/Notebook/Content Manager)**.
+3. **Full-stack Emulator-ready & Offline Core (Gates 3–7A Software-ready):** **DONE & VERIFIED (Auth/Sync + Offline Dictionary + FSRS-5 + Grammar/Notebook/Content + Two-Way Translation/Mistake Book/Gemini Provider)**.
 4. **Content-ready (Phase 8.5):** **BLOCKED** (`0/300` A1 reviewed; 10 mục alpha vẫn là `Draft`).
 5. **Live Integration / Production-ready (Firebase Hosted + Gemini Live + Phase 9):** **BLOCKED** (chưa có Firebase Hosted project/UID thật, chưa xác minh quota Gemini free và chưa có phê duyệt deploy; chi phí thực tế `0 VND`; chủ dự án ưu tiên chạy local / Tailscale).

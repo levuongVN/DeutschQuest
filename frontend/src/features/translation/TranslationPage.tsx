@@ -1,13 +1,17 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowLeftRight,
   BookOpen,
   CheckCircle2,
+  ClipboardList,
   HelpCircle,
   Lightbulb,
+  Loader2,
+  Plus,
   Search,
   Sparkles,
 } from 'lucide-react';
@@ -19,6 +23,24 @@ import { Badge, Button, ProgressBar } from '@/components/ui/Primitives';
 import { Dialog, SheetContent } from '@/components/ui/sheet';
 import { QuickLookupDrawer } from '@/components/dictionary/QuickLookupDrawer';
 import { usePrototype, type SessionMistake } from '@/context/PrototypeContext';
+import { useAuthSyncStore } from '@/store/useAuthSyncStore';
+import {
+  getUserOfflineDb,
+  saveStudySessionOffline,
+  type TranslationDirection,
+} from '@/lib/offlineDb';
+import {
+  addPersonalVariantOffline,
+  ALL_MISTAKE_CATEGORIES,
+  gradeTranslationDeterministic,
+  recordTranslationAttemptAndMistake,
+  STARTER_DE_TO_VI_ITEMS,
+  type AiAdvisoryFeedback,
+  type AiQuotaStatus,
+  type DeterministicGradeOutput,
+  type TranslationBankItem,
+} from '@/lib/translationEngine';
+import { deutschQuestApi } from '@/lib/apiClient';
 
 const UMLAUT_CHARS = ['ä', 'ö', 'ü', 'Ä', 'Ö', 'Ü', 'ß'] as const;
 
@@ -26,33 +48,115 @@ type GradeOutcome = 'idle' | 'correct' | 'needs_review' | 'incorrect';
 
 interface TranslationItemResult {
   itemId: string;
-  promptVi: string;
+  prompt: string;
   userAnswer: string;
   expected: string;
   outcome: Exclude<GradeOutcome, 'idle'>;
   explanationVi: string;
 }
 
-function normalizeSentence(s: string): string {
-  return s.trim().replace(/\s+/g, ' ').replace(/[.!?]+$/, '').toLowerCase();
-}
+const VI_TO_DE_BANK: TranslationBankItem[] = PROTOTYPE_TRANSLATIONS.map((t) => ({
+  id: t.id,
+  direction: 'ViToDe',
+  level: (t.level as 'A1' | 'A2' | 'B1' | 'B2') || 'A1',
+  topic: t.topic,
+  kapitelId: 'a1-1-kapitel-1',
+  sourcePrompt: t.promptVi,
+  acceptedAnswers: t.acceptedAnswers,
+  hints: t.hints,
+  explanationVi: t.explanationVi,
+  grammarId: t.grammarId,
+}));
 
 export const TranslationPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const retryItemParam = searchParams.get('item');
+
+  const [direction, setDirection] = useState<TranslationDirection>('ViToDe');
   const [itemIndex, setItemIndex] = useState(0);
   const [draft, setDraft] = useState('');
   const [hintStep, setHintStep] = useState(0);
   const [outcome, setOutcome] = useState<GradeOutcome>('idle');
+  const [lastGrade, setLastGrade] = useState<DeterministicGradeOutput | null>(null);
   const [resultsById, setResultsById] = useState<Record<string, TranslationItemResult>>({});
+  const [personalVariants, setPersonalVariants] = useState<Record<string, string[]>>({});
+  const [variantNotice, setVariantNotice] = useState<string | null>(null);
+
+  // Optional Gemini AI Advisory state (mandatory real backend integration + safe offline fallback)
+  const [aiConsent, setAiConsent] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiFeedback, setAiFeedback] = useState<AiAdvisoryFeedback | null>(null);
+  const [aiQuota, setAiQuota] = useState<AiQuotaStatus | null>(null);
+
   const [dictDrawerOpen, setDictDrawerOpen] = useState(false);
   const [grammarDrawerOpen, setGrammarDrawerOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const pendingCaretRef = useRef<number | null>(null);
   const navigate = useNavigate();
   const { setLastSession, announce } = usePrototype();
+  const { profile, authStatus } = useAuthSyncStore();
+  const effectiveUid = profile?.uid ?? 'guest-local';
 
-  const item = PROTOTYPE_TRANSLATIONS[itemIndex]!;
+  const bank = useMemo(
+    () => (direction === 'ViToDe' ? VI_TO_DE_BANK : STARTER_DE_TO_VI_ITEMS),
+    [direction],
+  );
+
+  // Support jumping directly to a retry item from Mistake Book
+  useEffect(() => {
+    if (!retryItemParam) return;
+    const viIdx = VI_TO_DE_BANK.findIndex((x) => x.id === retryItemParam);
+    if (viIdx >= 0) {
+      setDirection('ViToDe');
+      setItemIndex(viIdx);
+      return;
+    }
+    const deIdx = STARTER_DE_TO_VI_ITEMS.findIndex((x) => x.id === retryItemParam);
+    if (deIdx >= 0) {
+      setDirection('DeToVi');
+      setItemIndex(deIdx);
+    }
+  }, [retryItemParam]);
+
+  // Load personal accepted variants from Dexie
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const db = getUserOfflineDb(effectiveUid);
+      const list = await db.personalVariants.toArray();
+      if (!active) return;
+      const grouped: Record<string, string[]> = {};
+      for (const v of list) {
+        (grouped[v.itemId] ??= []).push(v.variantText);
+      }
+      setPersonalVariants(grouped);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [effectiveUid]);
+
+  // Optionally fetch internal AI quota status when authenticated online
+  useEffect(() => {
+    if (authStatus !== 'authenticated' || !navigator.onLine) return;
+    let active = true;
+    void deutschQuestApi
+      .getAiQuota()
+      .then((q) => {
+        if (active) setAiQuota(q);
+      })
+      .catch(() => {
+        // Offline or backend not running -> keep safe offline deterministic mode
+      });
+    return () => {
+      active = false;
+    };
+  }, [authStatus]);
+
+  const item = bank[itemIndex] ?? bank[0]!;
   const linkedGrammar =
     PROTOTYPE_GRAMMAR_LESSONS.find((g) => g.id === item.grammarId) ?? PROTOTYPE_GRAMMAR_LESSONS[0]!;
+  const itemPersonalVariants = personalVariants[item.id] ?? [];
 
   useLayoutEffect(() => {
     if (pendingCaretRef.current !== null && textareaRef.current) {
@@ -65,9 +169,12 @@ export const TranslationPage: React.FC = () => {
 
   const handleDraftChange = (nextValue: string) => {
     setDraft(nextValue);
+    setVariantNotice(null);
     if (outcome !== 'idle') {
       // Editing after grading invalidates the stale outcome and requires re-grading before advancing
       setOutcome('idle');
+      setLastGrade(null);
+      setAiFeedback(null);
       setResultsById((prev) => {
         if (!(item.id in prev)) return prev;
         const copy = { ...prev };
@@ -90,58 +197,116 @@ export const TranslationPage: React.FC = () => {
     handleDraftChange(next);
   };
 
-  const evaluateDraft = (rawDraft: string): Exclude<GradeOutcome, 'idle'> => {
-    const cleaned = normalizeSentence(rawDraft);
-    const exactMatch = item.acceptedAnswers.some((ans) => normalizeSentence(ans) === cleaned);
-    if (exactMatch) return 'correct';
-
-    const keyTokens = normalizeSentence(item.acceptedAnswers[0]!).split(' ');
-    const matchedTokens = keyTokens.filter((tok) => cleaned.includes(tok));
-    if (matchedTokens.length >= Math.ceil(keyTokens.length * 0.65)) {
-      return 'needs_review';
-    }
-    return 'incorrect';
-  };
-
   const handleCheck = () => {
     if (!draft.trim()) return;
-    const nextOutcome = evaluateDraft(draft);
-    setOutcome(nextOutcome);
+    const grade = gradeTranslationDeterministic(
+      item.direction,
+      draft,
+      item.acceptedAnswers,
+      itemPersonalVariants,
+    );
+    setOutcome(grade.outcome);
+    setLastGrade(grade);
+    setAiFeedback(null);
 
     setResultsById((prev) => ({
       ...prev,
       [item.id]: {
         itemId: item.id,
-        promptVi: item.promptVi,
+        prompt: item.sourcePrompt,
         userAnswer: draft.trim(),
-        expected: item.acceptedAnswers[0]!,
-        outcome: nextOutcome,
+        expected: grade.bestReference,
+        outcome: grade.outcome,
         explanationVi: item.explanationVi,
       },
     }));
 
-    if (nextOutcome === 'correct') {
+    void recordTranslationAttemptAndMistake(effectiveUid, item, draft, grade, false);
+
+    if (grade.outcome === 'correct') {
       announce('Kết quả: Chính xác theo đáp án mẫu');
-    } else if (nextOutcome === 'needs_review') {
+    } else if (grade.outcome === 'needs_review') {
       announce('Kết quả: Cần xem lại chi tiết khác biệt');
     } else {
       announce('Kết quả: Chưa khớp đáp án mẫu');
     }
   };
 
+  const handleRequestAiAdvisory = async () => {
+    if (!draft.trim() || !aiConsent) return;
+    setAiLoading(true);
+    try {
+      const resp = await deutschQuestApi.evaluateTranslation({
+        itemId: item.id,
+        direction: item.direction,
+        sourcePrompt: item.sourcePrompt,
+        userAnswer: draft.trim(),
+        acceptedAnswers: item.acceptedAnswers,
+        personalVariants: itemPersonalVariants,
+        validGrammarIds: PROTOTYPE_GRAMMAR_LESSONS.map((g) => g.id),
+        requestAiAdvisory: true,
+        consentGranted: true,
+      });
+      setAiQuota(resp.aiQuota);
+      setAiFeedback(
+        resp.aiAdvisory ?? {
+          score: null,
+          advisoryOutcome: 'NeedsReview',
+          correctedSentence: '',
+          naturalAlternative: null,
+          explanationVi: 'Câu của bạn đã đạt kết quả xác định, không cần gọi AI.',
+          errorTags: [],
+          grammarRefs: [],
+          isAdvisoryOnly: true,
+          fromCache: false,
+          modelUsed: resp.aiQuota.model,
+        },
+      );
+    } catch {
+      setAiFeedback({
+        score: null,
+        advisoryOutcome: 'NeedsReview',
+        correctedSentence: '',
+        naturalAlternative: null,
+        explanationVi:
+          'Không kết nối được backend hoặc Gemini API chưa cấu hình. Đang giữ chế độ tự đối chiếu offline (0 VND).',
+        errorTags: [],
+        grammarRefs: [],
+        isAdvisoryOnly: true,
+        fromCache: false,
+        modelUsed: aiQuota?.model ?? 'gemini-2.5-flash',
+        fallbackReason: 'OFFLINE_OR_UNCONFIGURED',
+      });
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleSavePersonalVariant = async () => {
+    if (!draft.trim()) return;
+    const saved = await addPersonalVariantOffline(effectiveUid, item.id, item.direction, draft);
+    setPersonalVariants((prev) => ({
+      ...prev,
+      [item.id]: [...(prev[item.id] ?? []), saved.variantText],
+    }));
+    setVariantNotice(`Đã lưu "${saved.variantText}" làm phương án cá nhân hợp lệ cho câu này.`);
+  };
+
   const handleNext = () => {
-    if (itemIndex + 1 < PROTOTYPE_TRANSLATIONS.length) {
+    if (itemIndex + 1 < bank.length) {
       setItemIndex((i) => i + 1);
       setDraft('');
       setHintStep(0);
       setOutcome('idle');
+      setLastGrade(null);
+      setAiFeedback(null);
+      setVariantNotice(null);
       return;
     }
 
-    // Aggregate ALL recorded per-item results accurately (never rely on last item alone)
-    const allResults = PROTOTYPE_TRANSLATIONS.map((t) => resultsById[t.id]).filter(
-      (r): r is TranslationItemResult => Boolean(r),
-    );
+    const allResults = bank
+      .map((t) => resultsById[t.id])
+      .filter((r): r is TranslationItemResult => Boolean(r));
     const correctCount = allResults.filter((r) => r.outcome === 'correct').length;
     const needsReviewCount = allResults.filter((r) => r.outcome === 'needs_review').length;
     const incorrectCount = allResults.filter((r) => r.outcome === 'incorrect').length;
@@ -150,24 +315,30 @@ export const TranslationPage: React.FC = () => {
       .filter((r) => r.outcome !== 'correct')
       .map((r) => ({
         id: r.itemId,
-        prompt: r.promptVi,
+        prompt: r.prompt,
         userAnswer: r.userAnswer,
         expected: r.expected,
         status: r.outcome === 'needs_review' ? 'needs_review' : 'incorrect',
         noteVi: r.explanationVi,
       }));
 
-    setLastSession({
-      sourceLabel: 'Luyện dịch câu VI → DE',
-      retryRoute: '/translation',
-      totalItems: PROTOTYPE_TRANSLATIONS.length,
+    const summary = {
+      sessionId: `sess-tr-${crypto.randomUUID()}`,
+      sourceLabel: direction === 'ViToDe' ? 'Luyện dịch câu VI → DE' : 'Luyện dịch câu DE → VI',
+      retryRoute: '/translation' as const,
+      mode: direction,
+      totalItems: bank.length,
       correctCount,
       needsReviewCount,
       incorrectCount,
       xpEarned: 15 + correctCount * 15 + needsReviewCount * 5,
       durationMinutes: 5,
       mistakes,
-    });
+      completedAtUtc: new Date().toISOString(),
+    };
+
+    setLastSession(summary);
+    void saveStudySessionOffline(effectiveUid, summary);
     navigate('/result');
   };
 
@@ -178,8 +349,8 @@ export const TranslationPage: React.FC = () => {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            <Badge tone="mint">Câu {itemIndex + 1} / {PROTOTYPE_TRANSLATIONS.length}</Badge>
-            <Badge tone="blue">{item.level} · {item.direction}</Badge>
+            <Badge tone="mint">Câu {itemIndex + 1} / {bank.length}</Badge>
+            <Badge tone="blue">{item.level} · {direction === 'ViToDe' ? 'VI → DE' : 'DE → VI'}</Badge>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             Luyện dịch câu
@@ -187,6 +358,24 @@ export const TranslationPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            data-testid="toggle-direction-btn"
+            onClick={() => {
+              setDirection((d) => (d === 'ViToDe' ? 'DeToVi' : 'ViToDe'));
+              setItemIndex(0);
+              setDraft('');
+              setHintStep(0);
+              setOutcome('idle');
+              setLastGrade(null);
+              setAiFeedback(null);
+              setResultsById({});
+            }}
+          >
+            <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+            <span>{direction === 'ViToDe' ? 'Đổi sang DE → VI' : 'Đổi sang VI → DE'}</span>
+          </Button>
           <Button variant="secondary" size="sm" onClick={() => setGrammarDrawerOpen(true)}>
             <BookOpen className="h-4 w-4" aria-hidden="true" />
             <span>Ngữ pháp</span>
@@ -195,12 +384,18 @@ export const TranslationPage: React.FC = () => {
             <Search className="h-4 w-4" aria-hidden="true" />
             <span>Tra từ ngay</span>
           </Button>
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/mistakes">
+              <ClipboardList className="h-4 w-4" aria-hidden="true" />
+              <span>Sổ lỗi sai</span>
+            </Link>
+          </Button>
         </div>
       </div>
 
       <ProgressBar
         value={completedCount}
-        max={PROTOTYPE_TRANSLATIONS.length}
+        max={bank.length}
         label="Tiến độ phiên luyện dịch"
       />
 
@@ -208,38 +403,45 @@ export const TranslationPage: React.FC = () => {
       <section className="dq-card p-5 sm:p-7 space-y-5">
         <div className="space-y-1.5">
           <div className="text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
-            Chủ đề: {item.topic} — Dịch sang tiếng Đức
+            Chủ đề: {item.topic} — {direction === 'ViToDe' ? 'Dịch sang tiếng Đức' : 'Dịch sang tiếng Việt'}
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] leading-snug">
-            “{item.promptVi}”
+          <p
+            className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] leading-snug"
+            lang={direction === 'DeToVi' ? 'de' : 'vi'}
+          >
+            “{item.sourcePrompt}”
           </p>
         </div>
 
         <div className="space-y-2.5">
           <label htmlFor="translation-input" className="block text-xs font-semibold text-[var(--text-secondary)]">
-            Câu tiếng Đức của bạn (nhấn ký tự bên dưới để chèn đúng vị trí con trỏ):
+            {direction === 'ViToDe'
+              ? 'Câu tiếng Đức của bạn (nhấn ký tự bên dưới để chèn đúng vị trí con trỏ):'
+              : 'Bản dịch tiếng Việt của bạn:'}
           </label>
 
-          <div className="flex flex-wrap gap-1.5" role="toolbar" aria-label="Chèn ký tự tiếng Đức đặc biệt">
-            {UMLAUT_CHARS.map((ch) => (
-              <button
-                key={ch}
-                type="button"
-                onClick={() => insertCharAtCaret(ch)}
-                aria-label={`Chèn ký tự ${ch}`}
-                className="min-h-[42px] min-w-[42px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-base font-bold text-[var(--text-primary)] hover:bg-[var(--brand-primary-soft)] hover:border-[var(--brand-primary)] cursor-pointer transition-colors"
-                lang="de"
-              >
-                {ch}
-              </button>
-            ))}
-          </div>
+          {direction === 'ViToDe' && (
+            <div className="flex flex-wrap gap-1.5" role="toolbar" aria-label="Chèn ký tự tiếng Đức đặc biệt">
+              {UMLAUT_CHARS.map((ch) => (
+                <button
+                  key={ch}
+                  type="button"
+                  onClick={() => insertCharAtCaret(ch)}
+                  aria-label={`Chèn ký tự ${ch}`}
+                  className="min-h-[42px] min-w-[42px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-base font-bold text-[var(--text-primary)] hover:bg-[var(--brand-primary-soft)] hover:border-[var(--brand-primary)] cursor-pointer transition-colors"
+                  lang="de"
+                >
+                  {ch}
+                </button>
+              ))}
+            </div>
+          )}
 
           <textarea
             ref={textareaRef}
             id="translation-input"
             rows={3}
-            lang="de"
+            lang={direction === 'ViToDe' ? 'de' : 'vi'}
             value={draft}
             onChange={(e) => handleDraftChange(e.target.value)}
             onKeyDown={(e) => {
@@ -249,7 +451,11 @@ export const TranslationPage: React.FC = () => {
                 handleCheck();
               }
             }}
-            placeholder="Ví dụ: Ich heiße Minh und ich wohne in München."
+            placeholder={
+              direction === 'ViToDe'
+                ? 'Ví dụ: Ich heiße Minh und ich wohne in München.'
+                : 'Nhập nghĩa tiếng Việt tự nhiên...'
+            }
             className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-3.5 text-lg text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)]"
           />
         </div>
@@ -285,7 +491,7 @@ export const TranslationPage: React.FC = () => {
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setGrammarDrawerOpen(true)}>
               <BookOpen className="h-4 w-4" aria-hidden="true" />
-              <span>{item.grammarTitle}</span>
+              <span>{linkedGrammar.title}</span>
             </Button>
           </div>
 
@@ -294,7 +500,7 @@ export const TranslationPage: React.FC = () => {
           </Button>
         </div>
 
-        {outcome !== 'idle' && (
+        {outcome !== 'idle' && lastGrade && (
           <motion.div
             key={`${item.id}-${outcome}`}
             initial={{ opacity: 0, y: 6 }}
@@ -333,26 +539,143 @@ export const TranslationPage: React.FC = () => {
               </div>
 
               <Button size="sm" onClick={handleNext}>
-                {itemIndex + 1 < PROTOTYPE_TRANSLATIONS.length ? 'Câu tiếp theo' : 'Xem tổng kết bài'}
+                {itemIndex + 1 < bank.length ? 'Câu tiếp theo' : 'Xem tổng kết bài'}
               </Button>
             </div>
+
+            {/* Word-level diff chips */}
+            {outcome !== 'correct' && lastGrade.wordDiff.length > 0 && (
+              <div className="flex flex-wrap gap-1.5" aria-label="Đối chiếu từng từ">
+                {lastGrade.wordDiff.map((tok, i) => (
+                  <span
+                    key={`${tok.token}-${i}`}
+                    className={`rounded-lg px-2 py-0.5 text-xs font-semibold ${
+                      tok.status === 'equal'
+                        ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary-ink)]'
+                        : tok.status === 'missing'
+                          ? 'bg-[var(--brand-reward-soft)] text-[var(--brand-reward)] underline'
+                          : 'bg-[var(--brand-error-soft)] text-[var(--brand-error)] line-through'
+                    }`}
+                  >
+                    {tok.status === 'missing' ? `+${tok.token}` : tok.status === 'extra' ? `-${tok.token}` : tok.token}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {/* Detected error taxonomy tags */}
+            {lastGrade.detectedTags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {lastGrade.detectedTags.map((tag) => {
+                  const meta = ALL_MISTAKE_CATEGORIES.find((c) => c.code === tag);
+                  return (
+                    <Badge key={tag} tone="fox">
+                      {tag} · {meta?.labelVi ?? tag}
+                    </Badge>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="text-sm space-y-1 text-[var(--text-primary)]">
               <div>
                 <strong>Câu trả lời tham khảo:</strong>{' '}
-                <span lang="de" className="font-semibold">{item.acceptedAnswers.join(' · ')}</span>
+                <span lang={direction === 'ViToDe' ? 'de' : 'vi'} className="font-semibold">
+                  {[...item.acceptedAnswers, ...itemPersonalVariants].join(' · ')}
+                </span>
               </div>
               <p className="text-[var(--text-secondary)]">{item.explanationVi}</p>
             </div>
+
+            {outcome === 'needs_review' && (
+              <div className="pt-1 flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  data-testid="save-personal-variant-btn"
+                  onClick={() => void handleSavePersonalVariant()}
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Lưu câu của tôi làm phương án hợp lệ</span>
+                </Button>
+                {variantNotice && (
+                  <span className="text-xs font-semibold text-[var(--brand-primary-ink)]">{variantNotice}</span>
+                )}
+              </div>
+            )}
           </motion.div>
         )}
       </section>
 
-      <div className="dq-card p-3.5 flex items-start gap-3 text-xs text-[var(--text-secondary)]">
-        <Sparkles className="h-4 w-4 text-[var(--brand-purple)] mt-0.5 shrink-0" aria-hidden="true" />
-        <span>
-          <strong className="text-[var(--text-primary)]">Chế độ chấm tất định:</strong> AI giải thích câu dịch (Gemini Free Tier) chưa kích hoạt ở bản Prototype.
-        </span>
+      {/* Optional Gemini Free Tier Advisory Panel (Consent + Internal Quota + Safe Fallback) */}
+      <div className="dq-card p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
+            <Sparkles className="h-4 w-4 text-[var(--brand-purple)]" aria-hidden="true" />
+            <span>Tư vấn câu dịch bằng Gemini Free Tier (Tùy chọn)</span>
+          </div>
+          <Badge tone={aiQuota?.configured ? 'mint' : 'neutral'}>
+            {aiQuota
+              ? `${aiQuota.model} · ${aiQuota.userUsedToday}/${aiQuota.userLimitDaily} lượt`
+              : 'Chế độ chấm xác định 0 VND'}
+          </Badge>
+        </div>
+
+        <label className="flex items-start gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={aiConsent}
+            onChange={(e) => setAiConsent(e.target.checked)}
+            data-testid="ai-consent-checkbox"
+            className="mt-0.5 rounded"
+          />
+          <span>
+            Tôi đồng ý gửi tối thiểu câu dịch hiện tại tới Gemini API để nhận góp ý tham khảo (không gửi email/PII; AI chỉ tư vấn, không tự thay đổi điểm thành thạo).
+          </span>
+        </label>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs text-[var(--text-muted)]">
+            {aiQuota?.statusMessageVi ?? 'Khi không có GEMINI_API_KEY hoặc offline, hệ thống tự fallback sang chấm xác định & tự đối chiếu.'}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            data-testid="ask-ai-advisory-btn"
+            disabled={!aiConsent || !draft.trim() || outcome === 'idle' || outcome === 'correct' || aiLoading}
+            onClick={() => void handleRequestAiAdvisory()}
+          >
+            {aiLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
+            <span>Nhờ AI tư vấn</span>
+          </Button>
+        </div>
+
+        {aiFeedback && (
+          <div
+            data-testid="ai-advisory-result"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 text-xs space-y-1.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-[var(--text-primary)]">
+                Nhận xét tư vấn ({aiFeedback.modelUsed})
+              </strong>
+              <Badge tone="neutral">{aiFeedback.fromCache ? 'Cache' : 'Advisory only'}</Badge>
+            </div>
+            {aiFeedback.correctedSentence && (
+              <div>
+                <strong>Gợi ý sửa:</strong> <span lang="de">{aiFeedback.correctedSentence}</span>
+              </div>
+            )}
+            {aiFeedback.naturalAlternative && (
+              <div>
+                <strong>Cách nói tự nhiên:</strong> <span lang="de">{aiFeedback.naturalAlternative}</span>
+              </div>
+            )}
+            <p className="text-[var(--text-secondary)]">{aiFeedback.explanationVi}</p>
+          </div>
+        )}
       </div>
 
       {/* Shared Offline Dictionary Quick Lookup Drawer (preserves draft, hints & focus restore!) */}

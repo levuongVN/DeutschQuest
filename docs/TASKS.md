@@ -69,3 +69,13 @@
 | P06-03 / C01,C02 | Mô hình `Textbook→Edition→Level→Volume→Kapitel` dùng ISBN Klett xác minh (`A1.1–B1.2`) + B2 độc lập, nhãn `unverified`/`user-defined` trung thực, đổi giáo trình bảo toàn 100% lịch sử FSRS. [curriculumCatalog.ts](../frontend/src/lib/curriculumCatalog.ts) | **DONE & VERIFIED** |
 | P06-04 / N01 | `NotebookPage` (`/notebook`): ghi chú ngày/Kapitel/thẻ, bảng Markdown an toàn, ví dụ giáo viên, chuyển 1-click sang thẻ Flashcard cá nhân vào Dexie `vocabItems`, nhập/xuất JSON. [NotebookPage.tsx](../frontend/src/features/notebook/NotebookPage.tsx) | **DONE & VERIFIED** |
 | P06-05 / G01..N01 | Kiểm chứng tổng hợp: Backend `17/17 PASS`, Frontend Vitest `24/24 PASS`, Playwright Phase 6 `4/4 PASS` + 4 ảnh thật tại [SCREENSHOT_INDEX.md](../reports/ui-phase6/SCREENSHOT_INDEX.md). | **DONE & VERIFIED** |
+
+## Phase 7A · Translation Engine, Mistake Book & Mandatory Gemini Free Tier (Software-ready DONE · Live Gemini BLOCKED)
+
+| ID | Tiêu chí và bằng chứng | Trạng thái |
+|---|---|---|
+| P07A-01 / T01,T02 | Chấm dịch 2 chiều xác định (`VI↔DE`), personal variants, diff từng từ, phân biệt `Correct` / `NeedsReview` (`score: null`) / `Incorrect`, bảo toàn NFC/umlaut/chữ hoa Đức. [TranslationModels.cs](../backend/DeutschQuest.Domain/Translation/TranslationModels.cs) · [translationEngine.ts](../frontend/src/lib/translationEngine.ts) | **DONE & VERIFIED** |
+| P07A-02 / A01,A02 | Mandatory real `GeminiProvider` (header `x-goog-api-key`), `AiQuotaService` atomic reservation + circuit breaker, `AiResultCache` UID-scoped, `AiResponseValidator` (0..100, grammar allowlist, PII redact). [GeminiProvider.cs](../backend/DeutschQuest.Infrastructure/AI/GeminiProvider.cs) · [TranslationAiServices.cs](../backend/DeutschQuest.Application/Services/TranslationAiServices.cs) | **DONE & VERIFIED (Software-ready)** |
+| P07A-03 / A03,A04 | Nâng cấp `/translation` đổi hướng `VI↔DE`, lưu phương án cá nhân, AI Advisory consent + internal quota/fallback UX (`P7A-E2E-01`, `P7A-E2E-02`). [TranslationPage.tsx](../frontend/src/features/translation/TranslationPage.tsx) | **DONE & VERIFIED** |
+| P07A-04 / M01 | Sổ lỗi sai `/mistakes` đủ 10 nhóm lỗi (`ARTICLE`..`MISSING_WORD`), lọc trạng thái/hướng/nhóm, link ngữ pháp, luyện lại & tự đánh dấu khắc phục (`P7A-E2E-03`). [MistakeBookPage.tsx](../frontend/src/features/mistakes/MistakeBookPage.tsx) | **DONE & VERIFIED** |
+| P07A-05 / A07 | Smoke test gọi Gemini Free Tier thật hai chiều có consent. | **BLOCKED (chưa có `GEMINI_API_KEY`; 0 VND)** |

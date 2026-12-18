@@ -4,7 +4,9 @@ using DeutschQuest.Api.Middleware;
 using DeutschQuest.Application.Abstractions;
 using DeutschQuest.Application.Contracts;
 using DeutschQuest.Application.Services;
+using DeutschQuest.Domain.AI;
 using DeutschQuest.Domain.Entities;
+using DeutschQuest.Infrastructure.AI;
 using DeutschQuest.Infrastructure.Auth;
 using DeutschQuest.Infrastructure.Options;
 using DeutschQuest.Infrastructure.Persistence;
@@ -28,6 +30,7 @@ builder.WebHost.ConfigureKestrel(k =>
 
 // Options binding + fail-closed environment validation
 builder.Services.Configure<FirebaseOptions>(builder.Configuration.GetSection(FirebaseOptions.SectionName));
+builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection(GeminiOptions.SectionName));
 builder.Services.Configure<CorsOptions>(builder.Configuration.GetSection(CorsOptions.SectionName));
 
 var firebaseOpts = builder.Configuration.GetSection(FirebaseOptions.SectionName).Get<FirebaseOptions>() ?? new FirebaseOptions();
@@ -85,6 +88,12 @@ builder.Services.AddScoped<BackupRestoreService>();
 builder.Services.AddScoped<RetentionPolicyService>();
 builder.Services.AddScoped<LearningApplicationService>();
 builder.Services.AddScoped<ContentApplicationService>();
+builder.Services.AddHttpClient<IAiProvider, GeminiProvider>();
+builder.Services.AddSingleton(sp => sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<GeminiOptions>>().Value);
+builder.Services.AddSingleton<AiQuotaService>();
+builder.Services.AddSingleton<AiResultCache>();
+builder.Services.AddScoped<AiGradingService>();
+builder.Services.AddScoped<MistakeBookService>();
 
 var app = builder.Build();
 
@@ -303,6 +312,39 @@ api.MapPut("/content/curriculum/active", async (
 {
     var principal = ctx.GetVerifiedPrincipal();
     return Results.Ok(await svc.UpdateActiveCurriculumAsync(principal, request, ct));
+});
+
+// 7. Phase 7A — Two-Way Deterministic + Optional Gemini AI Advisory Translation Grading & Mistake Book
+api.MapGet("/ai/quota", (HttpContext ctx, AiQuotaService quota, IAiProvider provider) =>
+{
+    var principal = ctx.GetVerifiedPrincipal();
+    return Results.Ok(quota.GetStatus(principal.Uid, provider));
+});
+
+api.MapPost("/translation/evaluate", async (
+    HttpContext ctx,
+    TranslationEvaluateApiRequest request,
+    AiGradingService svc,
+    CancellationToken ct) =>
+{
+    var principal = ctx.GetVerifiedPrincipal();
+    return Results.Ok(await svc.EvaluateAsync(principal, request, ct));
+});
+
+api.MapGet("/mistakes", async (HttpContext ctx, MistakeBookService svc, CancellationToken ct) =>
+{
+    var principal = ctx.GetVerifiedPrincipal();
+    return Results.Ok(await svc.ListAsync(principal.Uid, ct));
+});
+
+api.MapPost("/mistakes", async (
+    HttpContext ctx,
+    UpsertMistakeRequest request,
+    MistakeBookService svc,
+    CancellationToken ct) =>
+{
+    var principal = ctx.GetVerifiedPrincipal();
+    return Results.Ok(await svc.UpsertAsync(principal, request, ct));
 });
 
 app.Run();

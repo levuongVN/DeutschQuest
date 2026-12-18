@@ -1,5 +1,7 @@
 import axios, { AxiosError, type AxiosInstance } from 'axios';
 import { getFreshFirebaseIdToken } from '@/lib/firebaseAuth';
+import type { AiAdvisoryFeedback, AiQuotaStatus, DeterministicGradeOutput } from '@/lib/translationEngine';
+import type { TranslationDirection } from '@/lib/offlineDb';
 
 export interface CurriculumSelectionDto {
   track: string;
@@ -225,4 +227,27 @@ export const deutschQuestApi = {
     (await client.post<RestoreExecuteResponseDto>('/api/v1/backup/restore', { backup, mode, confirmed })).data,
   getRetentionStatus: async (client: AxiosInstance = apiClient) =>
     (await client.get<RetentionStatusDto>('/api/v1/retention/status')).data,
+  getAiQuota: async (client: AxiosInstance = apiClient) =>
+    (await client.get<AiQuotaStatus>('/api/v1/ai/quota')).data,
+  evaluateTranslation: async (
+    body: {
+      itemId: string;
+      direction: TranslationDirection;
+      sourcePrompt: string;
+      userAnswer: string;
+      acceptedAnswers: string[];
+      personalVariants?: string[];
+      validGrammarIds?: string[];
+      requestAiAdvisory: boolean;
+      consentGranted: boolean;
+    },
+    client: AxiosInstance = apiClient,
+  ) =>
+    (
+      await client.post<{
+        deterministic: DeterministicGradeOutput;
+        aiAdvisory: AiAdvisoryFeedback | null;
+        aiQuota: AiQuotaStatus;
+      }>('/api/v1/translation/evaluate', body)
+    ).data,
 };

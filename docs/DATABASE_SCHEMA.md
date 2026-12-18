@@ -40,3 +40,7 @@ Mọi đường dẫn đều suy ra từ `AuthenticatedPrincipal.Uid` sau khi x�
     - `grammarProgress`: `lessonId, bookmarked, updatedAtUtc` (tiến độ làm bài tập & đánh dấu bài gắn với `publishedVersion`).
     - `notebookEntries`: `noteId, dateIso, kapitelId, updatedAtUtc` (sổ tay cá nhân Markdown an toàn, ví dụ giáo viên, thẻ, liên kết từ/ngữ pháp & chuyển thành Flashcard).
     - `curriculumState`: `id ('main')` (giáo trình/edition/volume/Kapitel đang học & danh sách Kapitel đã hoàn thành; đổi giáo trình giữ nguyên lịch sử học).
+  - Phase 7A (`DeutschQuest_User_{uid}` v5):
+    - `translationAttempts`: `attemptId, itemId, direction, occurredAtUtc` (lịch sử luyện dịch 2 chiều VI→DE & DE→VI).
+    - `personalVariants`: `variantId, itemId, direction` (phương án dịch cá nhân hợp lệ của người học).
+    - `mistakes`: `mistakeId, itemId, direction, level, resolved, updatedAtUtc` (Sổ lỗi sai 10 nhóm lỗi, liên kết ngữ pháp & tự động đánh dấu khắc phục khi làm lại đúng).

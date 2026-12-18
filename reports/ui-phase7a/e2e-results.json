@@ -1,0 +1,21 @@
+{
+  "generatedAtUtc": "2026-12-18T16:02:32.858Z",
+  "baseUrl": "http://127.0.0.1:4173",
+  "results": [
+    {
+      "id": "P7A-E2E-01 VI->DE grading diff + AI consent safe offline fallback",
+      "status": "PASS",
+      "detail": "aiPanel=\"Nhận xét tư vấn (gemini-2.5-flash) Advisory only  Không kết nối được b\""
+    },
+    {
+      "id": "P7A-E2E-02 DE->VI reverse direction deterministic grading PASS",
+      "status": "PASS",
+      "detail": "Matched DE->VI answer accurately"
+    },
+    {
+      "id": "P7A-E2E-03 Mistake Book displays recorded mistake, 10 categories & grammar/retry links",
+      "status": "PASS",
+      "detail": "Mistake persisted in Dexie & visible in Mistake Book"
+    }
+  ]
+}

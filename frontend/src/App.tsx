@@ -17,6 +17,9 @@ const NotebookPage = lazy(() =>
 const ContentManagerPage = lazy(() =>
   import('@/features/content/ContentManagerPage').then((m) => ({ default: m.ContentManagerPage })),
 );
+const MistakeBookPage = lazy(() =>
+  import('@/features/mistakes/MistakeBookPage').then((m) => ({ default: m.MistakeBookPage })),
+);
 import { LoginPage } from '@/features/auth/LoginPage';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { SettingsPage } from '@/features/settings/SettingsPage';
@@ -54,6 +57,14 @@ export const AppRoutes: React.FC = () => (
         element={
           <Suspense fallback={<div className="p-6 text-sm text-[var(--text-muted)]">Đang tải Quản lý nội dung...</div>}>
             <ContentManagerPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/mistakes"
+        element={
+          <Suspense fallback={<div className="p-6 text-sm text-[var(--text-muted)]">Đang tải Sổ lỗi sai...</div>}>
+            <MistakeBookPage />
           </Suspense>
         }
       />

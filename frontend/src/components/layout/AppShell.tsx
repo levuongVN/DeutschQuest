@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   AlertTriangle,
   BookOpen,
+  ClipboardList,
   CloudOff,
   Compass,
   FileEdit,
@@ -38,6 +39,7 @@ const ALL_NAV_ITEMS = [
   { to: '/grammar', label: 'Ngữ pháp', shortLabel: 'Ngữ pháp', icon: BookOpen },
   { to: '/notebook', label: 'Sổ tay cá nhân', shortLabel: 'Sổ tay', icon: NotebookPen },
   { to: '/content', label: 'Quản lý nội dung', shortLabel: 'Nội dung', icon: FileEdit },
+  { to: '/mistakes', label: 'Sổ lỗi sai', shortLabel: 'Lỗi sai', icon: ClipboardList },
   { to: '/result', label: 'Tổng kết bài', shortLabel: 'Kết quả', icon: Trophy },
   { to: '/settings', label: 'Cài đặt & Đồng bộ', shortLabel: 'Cài đặt', icon: Settings },
 ];

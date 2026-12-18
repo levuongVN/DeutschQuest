@@ -1,0 +1,111 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using DeutschQuest.Domain.AI;
+using Microsoft.Extensions.Options;
+
+namespace DeutschQuest.Infrastructure.AI;
+
+/// <summary>
+/// Mandatory real Gemini Free Tier HTTP provider (Google Generative Language REST API).
+/// - API key is backend-only (sent via x-goog-api-key header, NEVER in URL query string or logs).
+/// - Strict timeout, structured JSON responseMimeType, zero tool calls, fail-closed (no paid fallback).
+/// </summary>
+public sealed class GeminiProvider(HttpClient httpClient, IOptions<GeminiOptions> optionsAccessor) : IAiProvider
+{
+    private readonly GeminiOptions _options = optionsAccessor.Value;
+
+    public bool IsConfigured =>
+        _options.Enabled &&
+        !string.IsNullOrWhiteSpace(ResolveApiKey());
+
+    public string ModelName => string.IsNullOrWhiteSpace(_options.Model) ? "gemini-2.5-flash" : _options.Model.Trim();
+
+    private string? ResolveApiKey()
+    {
+        if (!string.IsNullOrWhiteSpace(_options.ApiKey)) return _options.ApiKey.Trim();
+        var envKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+        return string.IsNullOrWhiteSpace(envKey) ? null : envKey.Trim();
+    }
+
+    public async Task<AiRawProviderResult> GenerateStructuredJsonAsync(
+        string systemInstruction,
+        string userPrompt,
+        CancellationToken ct)
+    {
+        var apiKey = ResolveApiKey();
+        if (!_options.Enabled || string.IsNullOrWhiteSpace(apiKey))
+        {
+            return new AiRawProviderResult(
+                Success: false,
+                RawJsonText: null,
+                HttpStatusCode: 503,
+                ErrorCode: "AI_NOT_CONFIGURED",
+                ErrorMessage: "Gemini API chưa được cấu hình trên máy chủ (đang chạy chế độ chấm xác định 0 VND).");
+        }
+
+        var baseUrl = _options.BaseUrl.TrimEnd('/');
+        var endpoint = $"{baseUrl}/models/{Uri.EscapeDataString(ModelName)}:generateContent";
+
+        var payload = new
+        {
+            systemInstruction = new
+            {
+                parts = new[] { new { text = systemInstruction } }
+            },
+            contents = new[]
+            {
+                new
+                {
+                    role = "user",
+                    parts = new[] { new { text = userPrompt } }
+                }
+            },
+            generationConfig = new
+            {
+                temperature = 0.1,
+                maxOutputTokens = 700,
+                responseMimeType = "application/json"
+            }
+        };
+
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeoutCts.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(_options.TimeoutSeconds, 3, 30)));
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, endpoint)
+        {
+            Content = JsonContent.Create(payload)
+        };
+        req.Headers.Add("x-goog-api-key", apiKey);
+
+        try
+        {
+            using var resp = await httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token);
+            var body = await resp.Content.ReadAsStringAsync(timeoutCts.Token);
+
+            if (!resp.IsSuccessStatusCode)
+            {
+                var status = (int)resp.StatusCode;
+                var code = status == 429 ? "AI_RATE_LIMITED" : status == 403 ? "AI_FORBIDDEN" : "AI_HTTP_ERROR";
+                return new AiRawProviderResult(false, null, status, code, $"Gemini HTTP {status}");
+            }
+
+            using var doc = JsonDocument.Parse(body);
+            var text = doc.RootElement
+                .GetProperty("candidates")[0]
+                .GetProperty("content")
+                .GetProperty("parts")[0]
+                .GetProperty("text")
+                .GetString();
+
+            return new AiRawProviderResult(true, text, 200, null, null);
+        }
+        catch (OperationCanceledException)
+        {
+            return new AiRawProviderResult(false, null, 504, "AI_TIMEOUT", "Quá thời gian chờ phản hồi Gemini.");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or KeyNotFoundException or IndexOutOfRangeException)
+        {
+            return new AiRawProviderResult(false, null, 502, "AI_PROVIDER_ERROR", "Không thể đọc phản hồi từ Gemini.");
+        }
+    }
+}

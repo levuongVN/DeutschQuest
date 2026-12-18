@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Award, BookOpen, ClipboardList, Compass, FileEdit, Home, Layers, Languages, NotebookPen, Search, Sparkles, Trophy, X } from 'lucide-react';
+import { Award, BookOpen, ClipboardList, Compass, FileEdit, GraduationCap, Headphones, Home, Layers, Languages, NotebookPen, Search, Settings, Sparkles, Trophy, X } from 'lucide-react';
 import { usePrototype } from '@/context/PrototypeContext';
 import { PROTOTYPE_LEXEMES } from '@/data/prototypeFixtures';
 import { ArticlePill } from '@/components/ui/Primitives';
@@ -17,8 +17,11 @@ const QUICK_ROUTES = [
   { path: '/content', label: 'Quản lý nội dung · Content & Curriculum', icon: FileEdit },
   { path: '/mistakes', label: 'Sổ lỗi sai · Mistake Book', icon: ClipboardList },
   { path: '/ai-studio', label: 'Trợ lý AI & Phân tích câu · AI Studio', icon: Sparkles },
+  { path: '/studio', label: 'Nghe · Viết · Ausbildung Hub · Skills Studio', icon: Headphones },
+  { path: '/exam', label: 'Kiểm tra trình độ & Luyện thi Goethe/TELC · Exam', icon: GraduationCap },
   { path: '/rewards', label: 'Phần thưởng & Cửa hàng Fritz · Rewards', icon: Award },
   { path: '/result', label: 'Tổng kết bài · Lesson Result', icon: Trophy },
+  { path: '/settings', label: 'Cài đặt & Sao lưu · Settings', icon: Settings },
 ];
 
 export const CommandPalette: React.FC = () => {

@@ -9,6 +9,8 @@ import {
   Compass,
   FileEdit,
   Focus,
+  GraduationCap,
+  Headphones,
   Home,
   Languages,
   Layers,
@@ -43,6 +45,8 @@ const ALL_NAV_ITEMS = [
   { to: '/content', label: 'Quản lý nội dung', shortLabel: 'Nội dung', icon: FileEdit },
   { to: '/mistakes', label: 'Sổ lỗi sai', shortLabel: 'Lỗi sai', icon: ClipboardList },
   { to: '/ai-studio', label: 'Trợ lý AI & Câu', shortLabel: 'Trợ lý AI', icon: Sparkles },
+  { to: '/studio', label: 'Nghe · Viết · Ausbildung', shortLabel: 'Kỹ năng', icon: Headphones },
+  { to: '/exam', label: 'Kiểm tra & Luyện thi', shortLabel: 'Luyện thi', icon: GraduationCap },
   { to: '/rewards', label: 'Phần thưởng & Fritz', shortLabel: 'Thưởng', icon: Award },
   { to: '/result', label: 'Tổng kết bài', shortLabel: 'Kết quả', icon: Trophy },
   { to: '/settings', label: 'Cài đặt & Đồng bộ', shortLabel: 'Cài đặt', icon: Settings },
@@ -239,11 +243,11 @@ export const AppShell: React.FC = () => {
               className="mt-4 w-full text-left rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/65 hover:bg-[var(--bg-subtle)] p-3 text-xs space-y-1 cursor-pointer transition-colors"
             >
               <div className="flex items-center justify-between font-semibold text-[var(--text-primary)]">
-                <span>Bản Prototype UI</span>
+                <span>Chế độ Local · 0 VND</span>
                 <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
               </div>
               <p className="text-[var(--text-secondary)] leading-snug">
-                Dữ liệu mẫu · nhấn để thử trạng thái Loading / Empty / Error / Offline.
+                Không cần đăng nhập · Lưu tiến độ bền vững trên trình duyệt.
               </p>
             </button>
           </aside>
@@ -322,7 +326,7 @@ export const AppShell: React.FC = () => {
                       </span>
                     )}
                   </Link>
-                ) : (
+                ) : import.meta.env.VITE_REQUIRE_AUTH === 'true' ? (
                   <Link
                     to="/login"
                     aria-label="Đăng nhập tài khoản DeutschQuest"
@@ -331,6 +335,16 @@ export const AppShell: React.FC = () => {
                   >
                     <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="hidden sm:inline">Đăng nhập</span>
+                  </Link>
+                ) : (
+                  <Link
+                    to="/settings"
+                    aria-label="Mở cài đặt chế độ Local"
+                    data-testid="header-local-link"
+                    className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--brand-primary)]/35 bg-[var(--brand-primary-soft)]/80 px-2.5 sm:px-3 text-xs font-semibold text-[var(--brand-primary-ink)] hover:opacity-90 transition-opacity"
+                  >
+                    <Settings className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="hidden sm:inline">Local · Không cần login</span>
                   </Link>
                 )}
 

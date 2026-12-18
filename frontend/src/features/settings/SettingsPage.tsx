@@ -112,29 +112,70 @@ export const SettingsPage: React.FC = () => {
     },
   });
 
+  const isLocalOnly = !profile;
+  const [localSettings, setLocalSettings] = useState<UserSettingsDto | null>(null);
+  const effectiveSettings = settings ?? localSettings;
+
   useEffect(() => {
-    if (!settings) return;
+    if (settings) return;
+    let active = true;
+    void (async () => {
+      const db = getUserOfflineDb('guest-local');
+      const stored = await db.settings.get('main');
+      if (!active) return;
+      const fallback: UserSettingsDto = stored ?? {
+        entityId: 'main',
+        displayName: 'Người học Local',
+        theme: 'light',
+        learningGoal: 'Đạt A1–B2 cho chương trình du học nghề Ausbildung tại Đức',
+        dailyTargetMinutes: 20,
+        animationsEnabled: true,
+        audioEnabled: true,
+        uiLanguage: 'vi',
+        curriculum: {
+          track: 'A1-B2-Ausbildung',
+          textbookSeries: 'Netzwerk neu',
+          edition: null,
+          isbn: null,
+          editionVerified: false,
+          activeLevel: 'A1',
+          activeTopicId: 'a1-kapitel-1',
+        },
+        schemaVersion: 1,
+        revision: 1,
+        deleted: false,
+        updatedAtUtc: new Date().toISOString(),
+      };
+      setLocalSettings(fallback);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [settings]);
+
+  useEffect(() => {
+    if (!effectiveSettings) return;
     reset({
-      displayName: settings.displayName,
-      theme: settings.theme,
-      learningGoal: settings.learningGoal,
-      dailyTargetMinutes: settings.dailyTargetMinutes,
-      animationsEnabled: settings.animationsEnabled,
-      audioEnabled: settings.audioEnabled,
-      uiLanguage: settings.uiLanguage,
-      activeLevel: (['A1', 'A2', 'B1', 'B2'].includes(settings.curriculum.activeLevel)
-        ? settings.curriculum.activeLevel
+      displayName: effectiveSettings.displayName,
+      theme: effectiveSettings.theme,
+      learningGoal: effectiveSettings.learningGoal,
+      dailyTargetMinutes: effectiveSettings.dailyTargetMinutes,
+      animationsEnabled: effectiveSettings.animationsEnabled,
+      audioEnabled: effectiveSettings.audioEnabled,
+      uiLanguage: effectiveSettings.uiLanguage,
+      activeLevel: (['A1', 'A2', 'B1', 'B2'].includes(effectiveSettings.curriculum.activeLevel)
+        ? effectiveSettings.curriculum.activeLevel
         : 'A1') as 'A1' | 'A2' | 'B1' | 'B2',
-      activeTopicId: settings.curriculum.activeTopicId || 'a1-kapitel-1',
+      activeTopicId: effectiveSettings.curriculum.activeTopicId || 'a1-kapitel-1',
     });
-  }, [settings, reset]);
+  }, [effectiveSettings, reset]);
 
   const onSubmit = async (values: SettingsFormValues) => {
-    if (!settings) return;
+    if (!effectiveSettings) return;
     setSaveFeedback(null);
 
     const nextDto: UserSettingsDto = {
-      ...settings,
+      ...effectiveSettings,
       displayName: values.displayName,
       theme: values.theme,
       learningGoal: values.learningGoal,
@@ -143,14 +184,25 @@ export const SettingsPage: React.FC = () => {
       audioEnabled: values.audioEnabled,
       uiLanguage: values.uiLanguage,
       curriculum: {
-        ...settings.curriculum,
+        ...effectiveSettings.curriculum,
         editionVerified: false,
         activeLevel: values.activeLevel,
         activeTopicId: values.activeTopicId,
       },
+      updatedAtUtc: new Date().toISOString(),
     };
 
     applyThemePreference(values.theme, setTheme);
+    if (isLocalOnly) {
+      const db = getUserOfflineDb('guest-local');
+      await db.settings.put(nextDto);
+      setLocalSettings(nextDto);
+      useAuthSyncStore.setState({ settings: nextDto });
+      setSaveFeedback('Đã lưu cài đặt cá nhân vào IndexedDB Local (không cần đăng nhập).');
+      announce('Đã lưu cài đặt cá nhân cục bộ.');
+      return;
+    }
+
     const result = await saveSettings(nextDto);
     if (result.savedLocally && result.synced) {
       setSaveFeedback('Đã lưu và đồng bộ lên Firestore thành công.');
@@ -165,6 +217,72 @@ export const SettingsPage: React.FC = () => {
     setBackupError(null);
     setBusyAction('export');
     try {
+      if (isLocalOnly) {
+        const db = getUserOfflineDb('guest-local');
+        const [
+          savedSettings,
+          vocabItems,
+          reviewCards,
+          learningEvents,
+          studySessions,
+          grammarProgress,
+          notebookEntries,
+          mistakes,
+          gamification,
+        ] = await Promise.all([
+          db.settings.get('main'),
+          db.vocabItems.toArray(),
+          db.reviewCards.toArray(),
+          db.learningEvents.toArray(),
+          db.studySessions.toArray(),
+          db.grammarProgress.toArray(),
+          db.notebookEntries.toArray(),
+          db.mistakes.toArray(),
+          db.gamificationProfile.get('main'),
+        ]);
+        const localDump = {
+          schemaVersion: 'local-1.0.0',
+          uid: 'guest-local',
+          exportedAtUtc: new Date().toISOString(),
+          counts: {
+            vocabItems: vocabItems.length,
+            reviewCards: reviewCards.length,
+            learningEvents: learningEvents.length,
+            studySessions: studySessions.length,
+            grammarProgress: grammarProgress.length,
+            notebookEntries: notebookEntries.length,
+            mistakes: mistakes.length,
+          },
+          data: {
+            settings: savedSettings ?? effectiveSettings,
+            vocabItems,
+            reviewCards,
+            learningEvents,
+            studySessions,
+            grammarProgress,
+            notebookEntries,
+            mistakes,
+            gamification,
+          },
+        };
+        if (typeof window !== 'undefined' && typeof URL.createObjectURL === 'function') {
+          const blob = new Blob([JSON.stringify(localDump, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `deutschquest-local-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+        }
+        setSaveFeedback(
+          `Đã xuất sao lưu Local JSON (${vocabItems.length} từ, ${reviewCards.length} thẻ FSRS, ${notebookEntries.length} ghi chú, ${mistakes.length} lỗi).`,
+        );
+        announce('Đã xuất bản sao lưu Local JSON.');
+        return;
+      }
+
       const envelope = await deutschQuestApi.exportBackup();
       setExportedBackup(envelope);
       if (profile?.uid) {

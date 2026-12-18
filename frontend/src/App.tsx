@@ -26,6 +26,12 @@ const AiAssistantPage = lazy(() =>
 const RewardsPage = lazy(() =>
   import('@/features/rewards/RewardsPage').then((m) => ({ default: m.RewardsPage })),
 );
+const SkillsStudioPage = lazy(() =>
+  import('@/features/studio/SkillsStudioPage').then((m) => ({ default: m.SkillsStudioPage })),
+);
+const ExamCenterPage = lazy(() =>
+  import('@/features/exam/ExamCenterPage').then((m) => ({ default: m.ExamCenterPage })),
+);
 import { LoginPage } from '@/features/auth/LoginPage';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { SettingsPage } from '@/features/settings/SettingsPage';
@@ -87,6 +93,22 @@ export const AppRoutes: React.FC = () => (
         element={
           <Suspense fallback={<div className="p-6 text-sm text-[var(--text-muted)]">Đang tải Phần thưởng...</div>}>
             <RewardsPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/studio"
+        element={
+          <Suspense fallback={<div className="p-6 text-sm text-[var(--text-muted)]">Đang tải Luyện Nghe · Viết · Ausbildung...</div>}>
+            <SkillsStudioPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/exam"
+        element={
+          <Suspense fallback={<div className="p-6 text-sm text-[var(--text-muted)]">Đang tải Đánh giá & Luyện thi...</div>}>
+            <ExamCenterPage />
           </Suspense>
         }
       />

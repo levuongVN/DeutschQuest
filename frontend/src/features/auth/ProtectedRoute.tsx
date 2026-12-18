@@ -21,7 +21,10 @@ export const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ childr
     return <SessionExpiredView />;
   }
   if (authStatus === 'signed_out') {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    if (import.meta.env.VITE_REQUIRE_AUTH === 'true') {
+      return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    }
+    return <>{children}</>;
   }
 
   return <>{children}</>;

@@ -90,6 +90,15 @@ public sealed class FirestoreEmulatorIntegrationTests
         Assert.Equal("Emulator User A", loadedA!.DisplayName);
         Assert.Equal(40, loadedA.DailyTargetMinutes);
 
+        // 4b. Verify Count() aggregation works live via /retention/status & expired cursor returns 410 Gone
+        var retentionA = await clientA.GetFromJsonAsync<RetentionStatusResponse>("/api/v1/retention/status", JsonOpts);
+        Assert.NotNull(retentionA);
+        Assert.Equal(1, retentionA!.ReceiptCount);
+        Assert.Equal(1, retentionA.ChangeCount);
+
+        var expiredCursorResp = await clientA.GetAsync("/api/v1/sync/pull?epoch=1&cursor=expired-or-missing-cursor");
+        Assert.Equal(HttpStatusCode.Gone, expiredCursorResp.StatusCode);
+
         // 5. User B cannot see User A's persisted Firestore data!
         var loadedB = await clientB.GetFromJsonAsync<UserSettings>("/api/v1/profile/settings", JsonOpts);
         Assert.NotEqual("Emulator User A", loadedB!.DisplayName);

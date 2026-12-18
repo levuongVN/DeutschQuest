@@ -1,5 +1,5 @@
 {
-  "ranAtUtc": "2026-12-18T10:41:43.465Z",
+  "ranAtUtc": "2026-12-18T12:53:53.673Z",
   "results": [
     {
       "name": "E2E-01 Login via Firebase Auth Emulator (User A)",
@@ -19,12 +19,17 @@
     {
       "name": "E2E-04 Retry after lost ACK uses identical operationId (idempotent DuplicateReplay)",
       "passed": true,
-      "details": "Captured operationIds: op-d40b8698-0032-48c4-bd89-3b58e3bb8b17, op-d40b8698-0032-48c4-bd89-3b58e3bb8b17"
+      "details": "Captured operationIds: op-1a2decd2-a472-4c21-84f6-c397947075db, op-1a2decd2-a472-4c21-84f6-c397947075db"
     },
     {
       "name": "E2E-05 Backup export & Restore dry-run preview (zero DB mutation)",
       "passed": true,
       "details": "Preview valid with diff; post-reload displayName=Minh Temporary Before Preview"
+    },
+    {
+      "name": "E2E-05b Confirmed Restore (replace, confirmed=true) persists restored settings in Firestore Emulator",
+      "passed": true,
+      "details": "Post-restore reload displayName=Minh Temporary Before Preview, dailyTargetMinutes=45"
     },
     {
       "name": "E2E-06 Account switch User A -> User B isolates cache & Firestore data",

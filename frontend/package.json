@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "node e2e/run-playwright-audit.mjs",
+    "test:e2e:phase3": "node e2e/run-phase3-e2e.mjs",
     "preview": "vite preview --port 4173"
   },
   "dependencies": {

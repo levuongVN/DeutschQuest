@@ -40,3 +40,26 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: CI=true npm test
+
+  firebase-emulator-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore & Build Backend Tests
+        run: |
+          dotnet restore DeutschQuest.slnx --locked-mode
+          dotnet build backend/DeutschQuest.Tests/DeutschQuest.Tests.csproj --no-restore -c Release
+      - name: Run Live Firebase Auth + Firestore Emulator & Rules Tests
+        run: |
+          npx -y firebase-tools@latest emulators:exec --only auth,firestore --project demo-deutschquest \
+            "FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 dotnet test backend/DeutschQuest.Tests/DeutschQuest.Tests.csproj --no-build -c Release --filter Category=Emulator"

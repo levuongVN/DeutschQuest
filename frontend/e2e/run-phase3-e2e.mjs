@@ -9,7 +9,10 @@ const FRONTEND_URL = process.env.E2E_FRONTEND_URL || 'http://127.0.0.1:4173';
 const API_URL = process.env.E2E_API_URL || 'http://127.0.0.1:5080';
 const AUTH_EMU_URL = process.env.E2E_AUTH_EMU_URL || 'http://127.0.0.1:9099';
 const PROJECT_ID = process.env.E2E_PROJECT_ID || 'demo-deutschquest';
-const SCREENSHOT_DIR = path.join(REPO_ROOT, 'reports/ui-phase3/screenshots');
+const OUT_DIR = process.env.E2E_OUT_DIR
+  ? path.resolve(process.env.E2E_OUT_DIR)
+  : path.join(REPO_ROOT, 'reports/ui-phase3');
+const SCREENSHOT_DIR = path.join(OUT_DIR, 'screenshots');
 const CHROMIUM_EXECUTABLE =
   process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ||
   path.join(
@@ -235,6 +238,32 @@ async function main() {
       `Preview valid with diff; post-reload displayName=${afterDryRunName}`,
     );
 
+    // E2E 5b: Confirmed Restore (mode=replace, confirmed=true) from UI actually restores Firestore Emulator state!
+    await page.click('[data-testid="backup-export-button"]');
+    await page.waitForSelector('[data-testid="backup-export-summary"]', { timeout: 10_000 });
+    await page.fill('#displayName', 'Minh Will Be Reverted');
+    await page.fill('#dailyTargetMinutes', '15');
+    await page.click('[data-testid="settings-save-button"]');
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="pending-outbox-count"]')?.textContent?.trim() === '0',
+      { timeout: 10_000 },
+    );
+    await page.locator('input[name="restoreMode"]').nth(1).check();
+    await page.click('[data-testid="restore-preview-button"]');
+    await page.waitForSelector('[data-testid="restore-confirm-checkbox"]', { timeout: 10_000 });
+    await page.check('[data-testid="restore-confirm-checkbox"]');
+    await page.click('[data-testid="restore-execute-button"]');
+    await page.waitForSelector('[data-testid="restore-success-msg"]', { timeout: 10_000 });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="settings-page"]');
+    const afterConfirmedRestore = await page.inputValue('#displayName');
+    const afterConfirmedMinutes = await page.inputValue('#dailyTargetMinutes');
+    record(
+      'E2E-05b Confirmed Restore (replace, confirmed=true) persists restored settings in Firestore Emulator',
+      afterConfirmedRestore === 'Minh Temporary Before Preview' && afterConfirmedMinutes === '45',
+      `Post-restore reload displayName=${afterConfirmedRestore}, dailyTargetMinutes=${afterConfirmedMinutes}`,
+    );
+
     // E2E 6: Switch User A -> User B -> zero cross-UID data leak!
     await page.click('[data-testid="settings-logout-button"]');
     await page.waitForSelector('[data-testid="login-page"]', { timeout: 10_000 });
@@ -327,7 +356,7 @@ async function main() {
 
     // Write screenshot index & JSON results
     await fs.writeFile(
-      path.join(REPO_ROOT, 'reports/ui-phase3/e2e-results.json'),
+      path.join(OUT_DIR, 'e2e-results.json'),
       JSON.stringify({ ranAtUtc: new Date().toISOString(), results, screenshots }, null, 2),
     );
 
@@ -341,7 +370,7 @@ async function main() {
       ...screenshots.map((s) => `| \`${s.relativePath}\` | ${s.screen} | ${s.viewport} | ${s.theme} |`),
       '',
     ];
-    await fs.writeFile(path.join(REPO_ROOT, 'reports/ui-phase3/SCREENSHOT_INDEX.md'), indexLines.join('\n'));
+    await fs.writeFile(path.join(OUT_DIR, 'SCREENSHOT_INDEX.md'), indexLines.join('\n'));
     console.log(`\nALL ${results.length} PHASE 3 E2E TESTS PASSED! Captured ${screenshots.length} screenshots.`);
   } finally {
     await browser.close();

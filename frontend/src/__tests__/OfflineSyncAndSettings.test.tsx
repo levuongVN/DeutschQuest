@@ -177,6 +177,15 @@ describe('DeutschQuest Phase 3 — Offline Sync, Account Isolation, Conflict & B
 
   it('surfaces sync conflict side-by-side and lets user accept server or keep local without silent overwrite', async () => {
     const user = userEvent.setup();
+    vi.spyOn(deutschQuestApi, 'getRetentionStatus').mockResolvedValue({
+      currentEpoch: 1,
+      minAcceptedEpoch: 1,
+      compactionCandidateDays: 180,
+      safeCompactionEligible: false,
+      compactionBlockReason: 'Pending conflict',
+      receiptCount: 1,
+      changeCount: 1,
+    });
     const localSettings = makeSettings({ displayName: 'Local Laptop Edit', dailyTargetMinutes: 45 });
     const serverSettings = makeSettings({ displayName: 'Server Phone Edit', dailyTargetMinutes: 30, revision: 4 });
     const resolveMock = vi.fn(async () => {
@@ -308,5 +317,56 @@ describe('DeutschQuest Phase 3 — Offline Sync, Account Isolation, Conflict & B
     renderProtected('/settings');
     expect(screen.getByTestId('session-expired-view')).toBeInTheDocument();
     expect(screen.getByText(/2 thay đổi cục bộ/i)).toBeInTheDocument();
+  });
+
+  it('prevents concurrent multi-tab sync replays via leader lock (second tab returns locked)', async () => {
+    const uid = 'uid-test-a';
+    await saveSettingsOfflineAtomic(
+      uid,
+      makeSettings({ displayName: 'Tab 1 Edit', dailyTargetMinutes: 30 }),
+      'op-multitab-1',
+    );
+
+    let releaseFirstPush!: () => void;
+    const firstPushGate = new Promise<void>((resolve) => {
+      releaseFirstPush = resolve;
+    });
+
+    const mockClient = axios.create();
+    const postSpy = vi.fn(async () => {
+      await firstPushGate;
+      return {
+        data: {
+          currentEpoch: 1,
+          minAcceptedEpoch: 1,
+          serverTimeUtc: '2026-12-18T12:00:00Z',
+          results: [{ operationId: 'op-multitab-1', status: 'Applied', revision: 2, changeId: 'chg-mt-1' }],
+        },
+      };
+    });
+    mockClient.post = postSpy as unknown as typeof mockClient.post;
+    mockClient.get = vi.fn(async () => ({
+      data: {
+        currentEpoch: 1,
+        minAcceptedEpoch: 1,
+        serverTimeUtc: '2026-12-18T12:00:01Z',
+        changes: [],
+        nextCursor: null,
+        hasMore: false,
+      },
+    })) as unknown as typeof mockClient.get;
+
+    // Launch Tab 1 sync (blocks on firstPushGate), then immediately launch Tab 2 sync for same UID
+    const tab1Promise = runOfflineSync(uid, { client: mockClient, isOnlineFn: () => true });
+    const tab2Summary = await runOfflineSync(uid, { client: mockClient, isOnlineFn: () => true });
+
+    expect(tab2Summary.outcome).toBe('locked');
+    releaseFirstPush();
+    const tab1Summary = await tab1Promise;
+
+    expect(tab1Summary.outcome).toBe('synced');
+    expect(tab1Summary.appliedCount).toBe(1);
+    expect(postSpy).toHaveBeenCalledTimes(1);
+    expect(await getUserOfflineDb(uid).outbox.count()).toBe(0);
   });
 });

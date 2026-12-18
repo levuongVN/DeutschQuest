@@ -263,7 +263,15 @@ public sealed class InMemoryUserDataStore(IClock clock) : IUserDataStore
             if (!string.IsNullOrWhiteSpace(cursor))
             {
                 var found = ordered.FindIndex(c => string.Equals(c.ChangeId, cursor, StringComparison.Ordinal));
-                if (found >= 0) startIdx = found + 1;
+                if (found < 0)
+                {
+                    throw new StaleEpochException(
+                        "Cursor đồng bộ đã hết hạn hoặc không còn tồn tại; giữ nguyên outbox cục bộ và tải lại checkpoint.",
+                        b.Retention.MinAcceptedEpoch - 1,
+                        b.Retention.MinAcceptedEpoch,
+                        b.Retention.CurrentEpoch);
+                }
+                startIdx = found + 1;
             }
 
             var slice = ordered.Skip(startIdx).Take(limit + 1).ToList();

@@ -566,5 +566,9 @@ public sealed class ApiAuthSecurityAndSyncTests
         Assert.Single(page2!.Changes);
         Assert.True(page2.Changes[0].Deleted);
         Assert.False(page2.HasMore);
+
+        // Expired / unknown cursor MUST return 410 Gone (never silently reset to beginning)
+        var expiredCursorResp = await clientA.GetAsync("/api/v1/sync/pull?limit=2&epoch=1&deviceId=dev-1&cursor=compacted-missing-cursor");
+        Assert.Equal(HttpStatusCode.Gone, expiredCursorResp.StatusCode);
     }
 }

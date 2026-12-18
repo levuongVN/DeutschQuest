@@ -326,10 +326,15 @@ public sealed class FirestoreUserDataStore : IUserDataStore
         if (!string.IsNullOrWhiteSpace(cursor))
         {
             var cursorSnap = await ChangesCol(uid).Document(cursor).GetSnapshotAsync(ct);
-            if (cursorSnap.Exists)
+            if (!cursorSnap.Exists)
             {
-                query = query.StartAfter(cursorSnap);
+                throw new StaleEpochException(
+                    "Cursor đồng bộ đã hết hạn hoặc không còn tồn tại; giữ nguyên outbox cục bộ và tải lại checkpoint.",
+                    retention.MinAcceptedEpoch - 1,
+                    retention.MinAcceptedEpoch,
+                    retention.CurrentEpoch);
             }
+            query = query.StartAfter(cursorSnap);
         }
 
         var snapshot = await query.Limit(limit + 1).GetSnapshotAsync(ct);
@@ -484,16 +489,16 @@ public sealed class FirestoreUserDataStore : IUserDataStore
     public async Task<BackupRecordCounts> GetRecordCountsAsync(string uid, CancellationToken ct)
     {
         var settingsSnap = await SettingsDoc(uid).GetSnapshotAsync(ct);
-        var changesSnap = await ChangesCol(uid).GetSnapshotAsync(ct);
-        var receiptsSnap = await UserRoot(uid).Collection("operationReceipts").GetSnapshotAsync(ct);
-        var devicesSnap = await DevicesCol(uid).GetSnapshotAsync(ct);
+        var changesCountSnap = await ChangesCol(uid).Count().GetSnapshotAsync(ct);
+        var receiptsCountSnap = await UserRoot(uid).Collection("operationReceipts").Count().GetSnapshotAsync(ct);
+        var devicesCountSnap = await DevicesCol(uid).Count().GetSnapshotAsync(ct);
 
         return new BackupRecordCounts
         {
             Settings = settingsSnap.Exists ? 1 : 0,
-            SyncChanges = changesSnap.Count,
-            OperationReceipts = receiptsSnap.Count,
-            Devices = devicesSnap.Count
+            SyncChanges = (int)(changesCountSnap.Count ?? 0),
+            OperationReceipts = (int)(receiptsCountSnap.Count ?? 0),
+            Devices = (int)(devicesCountSnap.Count ?? 0)
         };
     }
 

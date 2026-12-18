@@ -20,6 +20,9 @@ const ContentManagerPage = lazy(() =>
 const MistakeBookPage = lazy(() =>
   import('@/features/mistakes/MistakeBookPage').then((m) => ({ default: m.MistakeBookPage })),
 );
+const AiAssistantPage = lazy(() =>
+  import('@/features/ai/AiAssistantPage').then((m) => ({ default: m.AiAssistantPage })),
+);
 import { LoginPage } from '@/features/auth/LoginPage';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { SettingsPage } from '@/features/settings/SettingsPage';
@@ -65,6 +68,14 @@ export const AppRoutes: React.FC = () => (
         element={
           <Suspense fallback={<div className="p-6 text-sm text-[var(--text-muted)]">Đang tải Sổ lỗi sai...</div>}>
             <MistakeBookPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/ai-studio"
+        element={
+          <Suspense fallback={<div className="p-6 text-sm text-[var(--text-muted)]">Đang tải Trợ lý AI...</div>}>
+            <AiAssistantPage />
           </Suspense>
         }
       />

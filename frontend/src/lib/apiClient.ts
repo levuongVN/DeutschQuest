@@ -1,6 +1,7 @@
 import axios, { AxiosError, type AxiosInstance } from 'axios';
 import { getFreshFirebaseIdToken } from '@/lib/firebaseAuth';
 import type { AiAdvisoryFeedback, AiQuotaStatus, DeterministicGradeOutput } from '@/lib/translationEngine';
+import type { AssistantIntent, SentenceAnalysisResult } from '@/lib/sentenceAnalyzer';
 import type { TranslationDirection } from '@/lib/offlineDb';
 
 export interface CurriculumSelectionDto {
@@ -250,4 +251,35 @@ export const deutschQuestApi = {
         aiQuota: AiQuotaStatus;
       }>('/api/v1/translation/evaluate', body)
     ).data,
+  askAssistant: async (
+    body: {
+      intent: AssistantIntent;
+      userQuery: string;
+      context?: { activeLevel?: string; activeKapitelId?: string; currentWord?: string; currentTopic?: string; recentErrorTag?: string };
+      validGrammarIds?: string[];
+      consentGranted: boolean;
+    },
+    client: AxiosInstance = apiClient,
+  ) =>
+    (
+      await client.post<{
+        intent: AssistantIntent;
+        answerVi: string;
+        grammarRefs: string[];
+        drafts: { draftType: string; prompt: string; suggestedAnswer: string; noteVi: string; isDraftOnly: boolean }[];
+        isAdvisoryOnly: boolean;
+        fromCache: boolean;
+        modelUsed: string;
+        aiQuota: AiQuotaStatus;
+      }>('/api/v1/ai/assistant', body)
+    ).data,
+  analyzeSentence: async (
+    body: {
+      sentence: string;
+      validGrammarIds?: string[];
+      requestAi: boolean;
+      consentGranted: boolean;
+    },
+    client: AxiosInstance = apiClient,
+  ) => (await client.post<SentenceAnalysisResult>('/api/v1/ai/analyze-sentence', body)).data,
 };

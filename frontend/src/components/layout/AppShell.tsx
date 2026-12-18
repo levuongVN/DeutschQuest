@@ -19,6 +19,7 @@ import {
   Search,
   Settings,
   SlidersHorizontal,
+  Sparkles,
   Sun,
   Trophy,
 } from 'lucide-react';
@@ -40,6 +41,7 @@ const ALL_NAV_ITEMS = [
   { to: '/notebook', label: 'Sổ tay cá nhân', shortLabel: 'Sổ tay', icon: NotebookPen },
   { to: '/content', label: 'Quản lý nội dung', shortLabel: 'Nội dung', icon: FileEdit },
   { to: '/mistakes', label: 'Sổ lỗi sai', shortLabel: 'Lỗi sai', icon: ClipboardList },
+  { to: '/ai-studio', label: 'Trợ lý AI & Câu', shortLabel: 'Trợ lý AI', icon: Sparkles },
   { to: '/result', label: 'Tổng kết bài', shortLabel: 'Kết quả', icon: Trophy },
   { to: '/settings', label: 'Cài đặt & Đồng bộ', shortLabel: 'Cài đặt', icon: Settings },
 ];

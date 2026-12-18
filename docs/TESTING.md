@@ -134,3 +134,14 @@ P00-02 tiếp nối: kiểm tra mục tiếng Đức, nghĩa, hình thái và ol
 | `cd frontend && CI=true npm test` | **PASS (26/26)** | 6 file test qua hết (gồm [TranslationAndMistakes.test.tsx](../frontend/src/__tests__/TranslationAndMistakes.test.tsx) 2/2: đủ 10 nhóm lỗi, chấm 2 chiều VI↔DE, lưu biến thể cá nhân, tự đánh dấu khắc phục khi làm lại đúng). |
 | `BASE_URL=http://127.0.0.1:4173 node frontend/e2e/run-phase7a-e2e.mjs` | **PASS (3/3)** | `P7A-E2E-01` Chấm VI→DE có word diff + checkbox consent + fallback an toàn khi offline/chưa có key; `P7A-E2E-02` Đổi sang DE→VI chấm đúng; `P7A-E2E-03` Sổ lỗi sai `/mistakes` hiển thị lỗi đã lưu, đủ 10 nhóm lọc, link ngữ pháp & luyện lại. 2 ảnh thật tại [reports/ui-phase7a/SCREENSHOT_INDEX.md](../reports/ui-phase7a/SCREENSHOT_INDEX.md). |
 | `P07A-05` Live Gemini Free Tier Smoke Test (`A07`) | **BLOCKED** | Chưa có `GEMINI_API_KEY` thật trong môi trường; không giả lập kết quả live. Chi phí thực tế: `0 VND`. |
+
+## Kiểm chứng Phase 7B · AI Learning Assistant (10 Intents) & Sentence Analyzer (18/12/2026)
+
+| Lệnh / Hạng mục | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| `dotnet build DeutschQuest.slnx --no-restore -m:1 -nr:false` | **PASS** | `0 Warning(s)`, `0 Error(s)` trên toàn bộ 7 projects. |
+| `dotnet test backend/DeutschQuest.Tests/DeutschQuest.Tests.csproj --no-build --filter "Category!=Emulator"` | **PASS (24/24)** | 24 passed, 0 failed, 0 skipped: thêm 3 test mới trong [AiAssistantAndAnalyzerTests.cs](../backend/DeutschQuest.Tests/AiAssistantAndAnalyzerTests.cs) (câu mẫu chuẩn `Gestern habe ich meinem Freund ein Buch geschenkt.`, chặn overlap/out-of-bounds trên câu có umlaut, đủ 10 intents + lọc `grammarRefs` + `IsDraftOnly=true`, API `/ai/assistant` & `/ai/analyze-sentence` fallback an toàn). |
+| `cd frontend && npm run lint && npm run typecheck && npm run build` | **PASS** | ESLint `0E/0W`, `tsc --noEmit` `0E`, Vite PWA build thành công (`AiAssistantPage` lazy-loaded 6.48 kB gzip). |
+| `cd frontend && CI=true npm test` | **PASS (28/28)** | 7 file test qua hết (gồm [AiAssistantAndAnalyzer.test.tsx](../frontend/src/__tests__/AiAssistantAndAnalyzer.test.tsx) 2/2). |
+| `BASE_URL=http://127.0.0.1:4173 node frontend/e2e/run-phase7b-e2e.mjs` | **PASS (2/2)** | `P7B-E2E-01` Trợ lý 10 intents + nhãn `Draft only`/`Advisory only`; `P7B-E2E-02` Sentence Analyzer hiển thị 6 spans, mở chi tiết Dativ, lưu sang `/notebook` bền vững & chuyển bản nháp Flashcard. 2 ảnh thật tại [reports/ui-phase7b/SCREENSHOT_INDEX.md](../reports/ui-phase7b/SCREENSHOT_INDEX.md). |
+| `P07B-05` Live Gemini Assistant & Analyzer Smoke (`A07`) | **BLOCKED** | Chưa có `GEMINI_API_KEY` thật; chi phí thực tế `0 VND`. |

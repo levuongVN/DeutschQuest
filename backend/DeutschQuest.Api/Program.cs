@@ -93,6 +93,7 @@ builder.Services.AddSingleton(sp => sp.GetRequiredService<Microsoft.Extensions.O
 builder.Services.AddSingleton<AiQuotaService>();
 builder.Services.AddSingleton<AiResultCache>();
 builder.Services.AddScoped<AiGradingService>();
+builder.Services.AddScoped<AiAssistantService>();
 builder.Services.AddScoped<MistakeBookService>();
 
 var app = builder.Build();
@@ -345,6 +346,27 @@ api.MapPost("/mistakes", async (
 {
     var principal = ctx.GetVerifiedPrincipal();
     return Results.Ok(await svc.UpsertAsync(principal, request, ct));
+});
+
+// 8. Phase 7B — AI Learning Assistant (10 Intents) & Sentence Analyzer
+api.MapPost("/ai/assistant", async (
+    HttpContext ctx,
+    AssistantApiRequest request,
+    AiAssistantService svc,
+    CancellationToken ct) =>
+{
+    var principal = ctx.GetVerifiedPrincipal();
+    return Results.Ok(await svc.AskAssistantAsync(principal, request, ct));
+});
+
+api.MapPost("/ai/analyze-sentence", async (
+    HttpContext ctx,
+    SentenceAnalyzeApiRequest request,
+    AiAssistantService svc,
+    CancellationToken ct) =>
+{
+    var principal = ctx.GetVerifiedPrincipal();
+    return Results.Ok(await svc.AnalyzeSentenceAsync(principal, request, ct));
 });
 
 app.Run();

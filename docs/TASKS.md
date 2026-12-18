@@ -79,3 +79,12 @@
 | P07A-03 / A03,A04 | Nâng cấp `/translation` đổi hướng `VI↔DE`, lưu phương án cá nhân, AI Advisory consent + internal quota/fallback UX (`P7A-E2E-01`, `P7A-E2E-02`). [TranslationPage.tsx](../frontend/src/features/translation/TranslationPage.tsx) | **DONE & VERIFIED** |
 | P07A-04 / M01 | Sổ lỗi sai `/mistakes` đủ 10 nhóm lỗi (`ARTICLE`..`MISSING_WORD`), lọc trạng thái/hướng/nhóm, link ngữ pháp, luyện lại & tự đánh dấu khắc phục (`P7A-E2E-03`). [MistakeBookPage.tsx](../frontend/src/features/mistakes/MistakeBookPage.tsx) | **DONE & VERIFIED** |
 | P07A-05 / A07 | Smoke test gọi Gemini Free Tier thật hai chiều có consent. | **BLOCKED (chưa có `GEMINI_API_KEY`; 0 VND)** |
+
+## Phase 7B · AI Learning Assistant (10 Intents) & Sentence Analyzer (Software-ready DONE · Live Gemini BLOCKED)
+
+| ID | Tiêu chí và bằng chứng | Trạng thái |
+|---|---|---|
+| P07B-01..02 / A05 | Trợ lý AI 10 intents (`ExplainWord`..`VietnameseQa`), ngữ cảnh tối thiểu, redact PII, lọc `grammarRefs`, bản nháp `IsDraftOnly=true`, API `/api/v1/ai/assistant` tái sử dụng `GeminiProvider`/quota/cache. [AiAssistantService.cs](../backend/DeutschQuest.Application/Services/AiAssistantService.cs) | **DONE & VERIFIED (Software-ready)** |
+| P07B-03 / A06 | Sentence Analyzer (`POST /api/v1/ai/analyze-sentence` + `/ai-studio`): `SentenceSpanValidator` chặn overlap/offset sai trên câu umlaut, câu mẫu chuẩn `Gestern habe ich meinem Freund ein Buch geschenkt.`, lưu sang `/notebook` & chuyển bản nháp Flashcard. [AiAssistantPage.tsx](../frontend/src/features/ai/AiAssistantPage.tsx) · [sentenceAnalyzer.ts](../frontend/src/lib/sentenceAnalyzer.ts) | **DONE & VERIFIED** |
+| P07B-04 / A05,A06 | Kiểm chứng Backend `24/24 PASS`, Frontend Vitest `28/28 PASS`, Playwright Phase 7B `2/2 PASS` + 2 ảnh thật tại [SCREENSHOT_INDEX.md](../reports/ui-phase7b/SCREENSHOT_INDEX.md). | **DONE & VERIFIED** |
+| P07B-05 / A07 | Live Gemini smoke cho Assistant & Sentence Analyzer. | **BLOCKED (chưa có `GEMINI_API_KEY`; 0 VND)** |

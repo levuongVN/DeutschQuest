@@ -1,0 +1,16 @@
+{
+  "generatedAtUtc": "2026-12-18T16:59:05.152Z",
+  "baseUrl": "http://127.0.0.1:4173",
+  "results": [
+    {
+      "id": "P7B-E2E-01 Assistant 10 intents + Draft-only safe fallback",
+      "status": "PASS",
+      "detail": "Verified 10 intents & Draft-only badge"
+    },
+    {
+      "id": "P7B-E2E-02 Sentence Analyzer spans -> Save to Notebook & Convert to Flashcard Draft",
+      "status": "PASS",
+      "detail": "Verified persisted sentence analysis in Notebook"
+    }
+  ]
+}

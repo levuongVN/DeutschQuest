@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, ClipboardList, Compass, FileEdit, Home, Layers, Languages, NotebookPen, Search, Trophy, X } from 'lucide-react';
+import { BookOpen, ClipboardList, Compass, FileEdit, Home, Layers, Languages, NotebookPen, Search, Sparkles, Trophy, X } from 'lucide-react';
 import { usePrototype } from '@/context/PrototypeContext';
 import { PROTOTYPE_LEXEMES } from '@/data/prototypeFixtures';
 import { ArticlePill } from '@/components/ui/Primitives';
@@ -16,6 +16,7 @@ const QUICK_ROUTES = [
   { path: '/notebook', label: 'Sổ tay cá nhân · Personal Notebook', icon: NotebookPen },
   { path: '/content', label: 'Quản lý nội dung · Content & Curriculum', icon: FileEdit },
   { path: '/mistakes', label: 'Sổ lỗi sai · Mistake Book', icon: ClipboardList },
+  { path: '/ai-studio', label: 'Trợ lý AI & Phân tích câu · AI Studio', icon: Sparkles },
   { path: '/result', label: 'Tổng kết bài · Lesson Result', icon: Trophy },
 ];
 

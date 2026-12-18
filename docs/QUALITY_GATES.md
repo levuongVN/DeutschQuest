@@ -62,9 +62,18 @@ Tài liệu chung cho QUALITY_GATES và ACCEPTANCE_CRITERIA.
 | `P07A-04` Sổ lỗi sai (Mistake Book — 10 nhóm lỗi chuẩn) | **PASS** | [MistakeBookPage.tsx](../frontend/src/features/mistakes/MistakeBookPage.tsx) & `/api/v1/mistakes`: đủ 10 nhóm (`ARTICLE`..`MISSING_WORD`), lọc trạng thái/hướng/nhóm, liên kết ngữ pháp `/grammar?id=...`, luyện lại & tự đánh dấu khắc phục (`P7A-E2E-03`). |
 | `P07A-05` Live Gemini Free Tier Smoke Test (`A07`) | **BLOCKED** | Chưa có `GEMINI_API_KEY` thật; tuyệt đối không đánh dấu Live Integration-ready từ test double. Chi phí thực tế: `0 VND`. |
 
+## Gate 7B · AI Learning Assistant (10 Intents) & Sentence Analyzer (Phase 7B · 18/12/2026) — DONE & VERIFIED (Software-ready; Live Gemini BLOCKED)
+
+| Tiêu chí Phase 7B (`P07B-01`..`P07B-05`) | Trạng thái | Bằng chứng đo được |
+|---|---|---|
+| `P07B-01`..`P07B-02` Trợ lý học tập 10 Intents, Minimal Context & Draft-only | **PASS (Software-ready)** | [AssistantModels.cs](../backend/DeutschQuest.Domain/AI/AssistantModels.cs), [AiAssistantService.cs](../backend/DeutschQuest.Application/Services/AiAssistantService.cs): đủ 10 intents, chỉ gửi ngữ cảnh tối thiểu, redact PII, lọc `grammarRefs`, mọi bản nháp gắn `IsDraftOnly=true` (`P7B-E2E-01`). |
+| `P07B-03` Sentence Analyzer Spans, Umlaut Offset Validation, Grammar Links & Notebook | **PASS** | `SentenceSpanValidator` chặn overlap/out-of-bounds trên câu có umlaut; phân tích chuẩn câu `Gestern habe ich meinem Freund ein Buch geschenkt.`; lưu vào `/notebook` & chuyển bản nháp Flashcard (`P7B-E2E-02`). |
+| `P07B-04` Kiểm chứng Backend + Vitest + Playwright | **PASS** | Backend `24/24 PASS`, Frontend Vitest `28/28 PASS`, Playwright Phase 7B `2/2 PASS` + 2 ảnh thật tại [SCREENSHOT_INDEX.md](../reports/ui-phase7b/SCREENSHOT_INDEX.md). |
+| `P07B-05` Live Gemini Smoke (`A07`) | **BLOCKED** | Chưa nạp `GEMINI_API_KEY` thật; chi phí `0 VND`. |
+
 ## Tổng hợp 4 Readiness Gates toàn dự án
 1. **Tool / Pipeline-ready (Gate 1):** **PASS** (Alpha Package-ready; full corpus expansion tách riêng).
 2. **UI-approved (Gate 2 · `P02-04`):** **PASS — OWNER-APPROVED (18/12/2026)**.
-3. **Full-stack Emulator-ready & Offline Core (Gates 3–7A Software-ready):** **DONE & VERIFIED (Auth/Sync + Offline Dictionary + FSRS-5 + Grammar/Notebook/Content + Two-Way Translation/Mistake Book/Gemini Provider)**.
+3. **Full-stack Emulator-ready & Offline Core (Gates 3–7B Software-ready):** **DONE & VERIFIED (Auth/Sync + Offline Dictionary + FSRS-5 + Grammar/Notebook/Content + Translation/Mistake Book + AI Assistant/Sentence Analyzer)**.
 4. **Content-ready (Phase 8.5):** **BLOCKED** (`0/300` A1 reviewed; 10 mục alpha vẫn là `Draft`).
 5. **Live Integration / Production-ready (Firebase Hosted + Gemini Live + Phase 9):** **BLOCKED** (chưa có Firebase Hosted project/UID thật, chưa xác minh quota Gemini free và chưa có phê duyệt deploy; chi phí thực tế `0 VND`; chủ dự án ưu tiên chạy local / Tailscale).

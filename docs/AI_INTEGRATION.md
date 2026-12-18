@@ -10,3 +10,10 @@ Tài liệu này quản lý chung AI_INTEGRATION, AI_USAGE_POLICY, AI_GRADING_RU
   - [AiModels.cs](../backend/DeutschQuest.Domain/AI/AiModels.cs) (`AiResponseValidator` kiểm `score 0..100`, lọc `grammarRefs` theo allowlist, redact email/SĐT) & [TranslationAiServices.cs](../backend/DeutschQuest.Application/Services/TranslationAiServices.cs) (`AiQuotaService` đặt chỗ nguyên tử trước từng lần thử kể cả retry + circuit breaker, `AiResultCache` tách theo UID, `AiGradingService` không gọi AI cho kết quả `Correct` tất định).
   - Frontend [TranslationPage.tsx](../frontend/src/features/translation/TranslationPage.tsx) có checkbox consent tường minh, hiển thị hạn mức nội bộ và fallback an toàn sang chấm tất định / tự đối chiếu khi offline hoặc chưa có `GEMINI_API_KEY`.
 - **Live Gemini Integration (`A07` / `P07A-05`):** **`BLOCKED`** — chưa nạp `GEMINI_API_KEY` thật vào môi trường; tuyệt đối không đánh dấu Integration-ready bằng test double. Chi phí thực tế: `0 VND`.
+
+## Trạng thái triển khai Phase 7B (18/12/2026)
+- **Software-ready (`DONE & VERIFIED`):**
+  - [AssistantModels.cs](../backend/DeutschQuest.Domain/AI/AssistantModels.cs) & [AiAssistantService.cs](../backend/DeutschQuest.Application/Services/AiAssistantService.cs): đủ 10 `AssistantIntent` (`ExplainWord`..`VietnameseQa`), ngữ cảnh tối thiểu (`ActiveLevel`/`ActiveKapitelId`/`CurrentWord`/`CurrentTopic`/`RecentErrorTag`, không gửi full DB), redact PII, mọi bản nháp sinh ra gắn `IsDraftOnly=true` (không tự publish).
+  - `SentenceSpanValidator`: kiểm offset UTF-16 chính xác (giữ umlaut/ß), chặn overlap/out-of-bounds, lọc `linkedGrammarId` theo allowlist, kèm bộ phân tích offline `AnalyzeOfflineFallback` cho câu mẫu `Gestern habe ich meinem Freund ein Buch geschenkt.` và câu bất kỳ.
+  - Frontend [AiAssistantPage.tsx](../frontend/src/features/ai/AiAssistantPage.tsx) (`/ai-studio`): 10 chế độ trợ lý + Sentence Analyzer có nhãn màu kèm chữ, lưu sang `/notebook` và chuyển thành bản nháp Flashcard.
+- **Live Gemini Smoke (`P07B-05` / `A07`):** **`BLOCKED`** — chưa nạp `GEMINI_API_KEY` thật (chủ dự án chọn dùng API key Free Tier thay vì chạy model local trên Mac).
